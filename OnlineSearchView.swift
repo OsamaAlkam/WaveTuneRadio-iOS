@@ -5,20 +5,11 @@ struct OnlineSearchView: View {
     @ObservedObject var searchService: RadioSearchService
     @Binding var query: String
     @Binding var scope: RadioSearchScope
-    let isArabic: Bool
     var onOpenCarMode: () -> Void
     var onOpenHelp: () -> Void
-    var onToggleLanguage: () -> Void
 
     private let suggestions = [
-        ("Quran", "قرآن"),
-        ("Arabic", "عربي"),
-        ("Jordan", "الأردن"),
-        ("Turkish", "تركي"),
-        ("Jazz", "جاز"),
-        ("News", "أخبار"),
-        ("BBC", "BBC"),
-        ("Rock", "روك")
+        "Quran", "Arabic", "Jordan", "Turkish", "Jazz", "News", "BBC", "Rock"
     ]
 
     var body: some View {
@@ -29,16 +20,13 @@ struct OnlineSearchView: View {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
 
-                    TextField(
-                        isArabic ? "ابحث في آلاف المحطات العالمية..." : "Search thousands of stations online...",
-                        text: $query
-                    )
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                    .onSubmit {
-                        runSearch()
-                    }
+                    TextField("Search thousands of stations online...", text: $query)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.search)
+                        .onSubmit {
+                            runSearch()
+                        }
 
                     if !query.isEmpty {
                         Button {
@@ -53,7 +41,7 @@ struct OnlineSearchView: View {
                     Button {
                         runSearch()
                     } label: {
-                        Text(isArabic ? "بحث" : "Go")
+                        Text("Go")
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
@@ -80,7 +68,7 @@ struct OnlineSearchView: View {
                                     runSearch()
                                 }
                             } label: {
-                                Text(item.label(isArabic: isArabic))
+                                Text(item.label)
                                     .font(.subheadline.weight(.medium))
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 7)
@@ -97,19 +85,13 @@ struct OnlineSearchView: View {
                 // Content Area
                 contentArea
             }
-            .navigationTitle(isArabic ? "بحث عبر الإنترنت" : "Online Search")
+            .navigationTitle("Online Search")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(isArabic ? "EN" : "عربي") {
-                        onToggleLanguage()
-                    }
-                    .fontWeight(.semibold)
-                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button(action: onOpenCarMode) {
                         Image(systemName: "car.fill")
                     }
-                    .accessibilityLabel(isArabic ? "وضع القيادة" : "Car Mode")
+                    .accessibilityLabel("Car Mode")
 
                     Button(action: onOpenHelp) {
                         Image(systemName: "questionmark.circle")
@@ -126,18 +108,18 @@ struct OnlineSearchView: View {
             VStack(spacing: 12) {
                 ProgressView()
                     .controlSize(.large)
-                Text(isArabic ? "جارٍ البحث عبر الإنترنت..." : "Searching online stations...")
+                Text("Searching online stations...")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()
         } else if let errorMessage = searchService.errorMessage {
             ContentUnavailableView {
-                Label(isArabic ? "خطأ في البحث" : "Search Failed", systemImage: "wifi.exclamationmark")
+                Label("Search Failed", systemImage: "wifi.exclamationmark")
             } description: {
                 Text(errorMessage)
             } actions: {
-                Button(isArabic ? "إعادة المحاولة" : "Retry") {
+                Button("Retry") {
                     runSearch()
                 }
                 .buttonStyle(.borderedProminent)
@@ -149,9 +131,9 @@ struct OnlineSearchView: View {
                         Image(systemName: "antenna.radiowaves.left.and.right")
                             .font(.system(size: 40))
                             .foregroundStyle(Color.accentColor)
-                        Text(isArabic ? "اكتشف محطات من جميع أنحاء العالم" : "Discover Stations Worldwide")
+                        Text("Discover Stations Worldwide")
                             .font(.headline)
-                        Text(isArabic ? "ابحث بالاسم أو الدولة أو اللغة أو النوع، واحفظ المفضلة للوصول السريع في وضع القيادة وCarPlay." : "Search by name, country, language, or genre. Tap the heart to save any station to Favorites & CarPlay.")
+                        Text("Search by name, country, language, or genre. Tap the heart to save any station to Favorites & CarPlay.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -159,18 +141,18 @@ struct OnlineSearchView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
 
-                    Text(isArabic ? "عمليات بحث مقترحة" : "Quick Searches")
+                    Text("Quick Searches")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
 
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
-                        ForEach(suggestions, id: \.0) { en, ar in
+                        ForEach(suggestions, id: \.self) { term in
                             Button {
-                                query = en
+                                query = term
                                 scope = .all
                                 runSearch()
                             } label: {
-                                Text(isArabic ? ar : en)
+                                Text(term)
                                     .font(.subheadline.weight(.medium))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
@@ -185,18 +167,17 @@ struct OnlineSearchView: View {
             }
         } else if searchService.results.isEmpty {
             ContentUnavailableView(
-                isArabic ? "لا توجد نتائج" : "No Stations Found",
+                "No Stations Found",
                 systemImage: "radio",
-                description: Text(isArabic ? "جرّب كلمة بحث أخرى أو غيّر نوع البحث." : "Try a different keyword or switch the search filter.")
+                description: Text("Try a different keyword or switch the search filter.")
             )
         } else {
             ScrollView {
-                VStack(alignment: isArabic ? .trailing : .leading, spacing: 8) {
-                    Text(isArabic ? "\(searchService.results.count) محطة" : "\(searchService.results.count) stations found")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(searchService.results.count) stations found")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity, alignment: isArabic ? .trailing : .leading)
 
                     LazyVStack(spacing: 0) {
                         ForEach(Array(searchService.results.enumerated()), id: \.element.id) { index, station in
@@ -221,51 +202,37 @@ struct OnlineSearchView: View {
 
     private func searchResultRow(_ station: RadioStation) -> some View {
         let isCurrent = player.currentStation == station
-        let flagBadge = Text(station.flag)
-            .font(.title2)
-            .frame(width: 42, height: 42)
-            .background(Color(.secondarySystemFill))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-
-        let textBlock = VStack(alignment: isArabic ? .trailing : .leading, spacing: 3) {
-            Text(station.name)
-                .font(.headline)
-                .foregroundStyle(isCurrent ? Color.accentColor : .primary)
-                .lineLimit(1)
-                .multilineTextAlignment(isArabic ? .trailing : .leading)
-            Text("\(station.country) · \(station.language) · \(station.genre)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .multilineTextAlignment(isArabic ? .trailing : .leading)
-        }
-
-        let favButton = Button {
-            player.toggleFavorite(station)
-        } label: {
-            Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
-                .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
-        }
-        .buttonStyle(.plain)
-
-        let playIcon = Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
-            .font(.title2)
-            .foregroundStyle(Color.accentColor)
-
         return HStack(spacing: 12) {
-            if isArabic {
-                playIcon
-                favButton
-                Spacer()
-                textBlock
-                flagBadge
-            } else {
-                flagBadge
-                textBlock
-                Spacer()
-                favButton
-                playIcon
+            Text(station.flag)
+                .font(.title2)
+                .frame(width: 42, height: 42)
+                .background(Color(.secondarySystemFill))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(station.name)
+                    .font(.headline)
+                    .foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                    .lineLimit(1)
+                Text("\(station.country) · \(station.language) · \(station.genre)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
+
+            Spacer()
+
+            Button {
+                player.toggleFavorite(station)
+            } label: {
+                Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
+                    .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
+            }
+            .buttonStyle(.plain)
+
+            Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -274,6 +241,6 @@ struct OnlineSearchView: View {
     }
 
     private func runSearch() {
-        searchService.search(query: query, scope: scope, isArabic: isArabic)
+        searchService.search(query: query, scope: scope)
     }
 }

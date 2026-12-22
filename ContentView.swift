@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var player: RadioPlayerManager
-    @State private var isArabic = false
     @State private var selectedTab = 0
     @State private var searchText = ""
     @State private var onlineQuery = ""
@@ -39,131 +38,127 @@ struct ContentView: View {
                 }
 
                 TabView(selection: $selectedTab) {
-                // 1. Exclusive Tab (Jordan, US, Turkey)
-                NavigationStack {
-                    stationListView(
-                        stations: filteredExclusive,
-                        filterItems: ["ALL"] + StationCatalog.exclusiveCountries,
-                        selectedFilter: $selectedExclusiveCountry,
-                        filterLabel: { item in
-                            if item == "ALL" { return isArabic ? "كل الحصري" : "All Exclusive" }
-                            let st = StationCatalog.all.first { $0.country == item }
-                            return "\(st?.flag ?? "") \(st?.displayCountry(isArabic: isArabic) ?? item)"
-                        }
-                    )
-                    .navigationTitle(isArabic ? "حصري (الأردن · أمريكا · تركيا)" : "Exclusive")
-                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في القائمة..." : "Filter stations...")
-                    .toolbar { topToolbar }
-                }
-                .tabItem {
-                    Label(isArabic ? "حصري" : "Exclusive", systemImage: "star.fill")
-                }
-                .tag(0)
+                    // 1. Exclusive Tab (Jordan, US, Turkey)
+                    NavigationStack {
+                        stationListView(
+                            stations: filteredExclusive,
+                            filterItems: ["ALL"] + StationCatalog.exclusiveCountries,
+                            selectedFilter: $selectedExclusiveCountry,
+                            filterLabel: { item in
+                                if item == "ALL" { return "All Exclusive" }
+                                let st = StationCatalog.all.first { $0.country == item }
+                                return "\(st?.flag ?? "") \(item)"
+                            }
+                        )
+                        .navigationTitle("Exclusive")
+                        .searchable(text: $searchText, prompt: "Filter stations...")
+                        .toolbar { topToolbar }
+                    }
+                    .tabItem {
+                        Label("Exclusive", systemImage: "star.fill")
+                    }
+                    .tag(0)
 
-                // 2. By Country Tab
-                NavigationStack {
-                    stationListView(
-                        stations: filteredByCountry,
-                        filterItems: ["ALL"] + countries,
-                        selectedFilter: $selectedCountry,
-                        filterLabel: { item in
-                            if item == "ALL" { return isArabic ? "كل الدول" : "All Countries" }
-                            let st = StationCatalog.all.first { $0.country == item }
-                            return "\(st?.flag ?? "") \(st?.displayCountry(isArabic: isArabic) ?? item)"
-                        }
-                    )
-                    .navigationTitle(isArabic ? "حسب الدولة" : "Countries")
-                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في القائمة..." : "Filter stations...")
-                    .toolbar { topToolbar }
-                }
-                .tabItem {
-                    Label(isArabic ? "الدول" : "Countries", systemImage: "globe")
-                }
-                .tag(1)
+                    // 2. By Country Tab
+                    NavigationStack {
+                        stationListView(
+                            stations: filteredByCountry,
+                            filterItems: ["ALL"] + countries,
+                            selectedFilter: $selectedCountry,
+                            filterLabel: { item in
+                                if item == "ALL" { return "All Countries" }
+                                let st = StationCatalog.all.first { $0.country == item }
+                                return "\(st?.flag ?? "") \(item)"
+                            }
+                        )
+                        .navigationTitle("Countries")
+                        .searchable(text: $searchText, prompt: "Filter stations...")
+                        .toolbar { topToolbar }
+                    }
+                    .tabItem {
+                        Label("Countries", systemImage: "globe")
+                    }
+                    .tag(1)
 
-                // 3. By Language Tab
-                NavigationStack {
-                    stationListView(
-                        stations: filteredByLanguage,
-                        filterItems: ["ALL"] + languages,
-                        selectedFilter: $selectedLanguage,
-                        filterLabel: { item in
-                            if item == "ALL" { return isArabic ? "كل اللغات" : "All Languages" }
-                            let st = StationCatalog.all.first { $0.language == item }
-                            return st?.displayLanguage(isArabic: isArabic) ?? item
-                        }
-                    )
-                    .navigationTitle(isArabic ? "حسب اللغة" : "Languages")
-                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في القائمة..." : "Filter stations...")
-                    .toolbar { topToolbar }
-                }
-                .tabItem {
-                    Label(isArabic ? "اللغات" : "Languages", systemImage: "character.bubble")
-                }
-                .tag(2)
+                    // 3. By Language Tab
+                    NavigationStack {
+                        stationListView(
+                            stations: filteredByLanguage,
+                            filterItems: ["ALL"] + languages,
+                            selectedFilter: $selectedLanguage,
+                            filterLabel: { item in
+                                item == "ALL" ? "All Languages" : item
+                            }
+                        )
+                        .navigationTitle("Languages")
+                        .searchable(text: $searchText, prompt: "Filter stations...")
+                        .toolbar { topToolbar }
+                    }
+                    .tabItem {
+                        Label("Languages", systemImage: "character.bubble")
+                    }
+                    .tag(2)
 
-                // 4. Favorites Tab
-                NavigationStack {
-                    Group {
-                        if favoriteStations.isEmpty {
-                            ContentUnavailableView(
-                                isArabic ? "لا توجد مفضلة" : "No Favorites",
-                                systemImage: "heart",
-                                description: Text(isArabic ? "اضغط على القلب لحفظ أي محطة." : "Tap the heart on any station to save it.")
-                            )
-                        } else {
-                            ScrollView {
-                                LazyVStack(spacing: 0) {
-                                    ForEach(Array(favoriteStations.enumerated()), id: \.element.id) { index, station in
-                                        stationRow(station, in: favoriteStations)
-                                            .padding(.horizontal, 14)
-                                            .padding(.vertical, 10)
-                                        if index < favoriteStations.count - 1 {
-                                            Divider()
+                    // 4. Favorites Tab
+                    NavigationStack {
+                        Group {
+                            if favoriteStations.isEmpty {
+                                ContentUnavailableView(
+                                    "No Favorites",
+                                    systemImage: "heart",
+                                    description: Text("Tap the heart on any station to save it.")
+                                )
+                            } else {
+                                ScrollView {
+                                    LazyVStack(spacing: 0) {
+                                        ForEach(Array(favoriteStations.enumerated()), id: \.element.id) { index, station in
+                                            stationRow(station, in: favoriteStations)
                                                 .padding(.horizontal, 14)
+                                                .padding(.vertical, 10)
+                                            if index < favoriteStations.count - 1 {
+                                                Divider()
+                                                    .padding(.horizontal, 14)
+                                            }
                                         }
                                     }
+                                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                    .padding(.horizontal, 16)
+                                    .padding(.top, 8)
+                                    .padding(.bottom, player.currentStation != nil ? 90 : 20)
                                 }
-                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .padding(.horizontal, 16)
-                                .padding(.top, 8)
-                                .padding(.bottom, player.currentStation != nil ? 90 : 20)
+                                .background(Color(.systemGroupedBackground))
                             }
-                            .background(Color(.systemGroupedBackground))
                         }
+                        .navigationTitle("Favorites")
+                        .searchable(text: $searchText, prompt: "Filter favorites...")
+                        .toolbar { topToolbar }
                     }
-                    .navigationTitle(isArabic ? "المفضلة" : "Favorites")
-                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في المفضلة..." : "Filter favorites...")
-                    .toolbar { topToolbar }
-                }
-                .tabItem {
-                    Label(isArabic ? "المفضلة" : "Favorites", systemImage: "heart.fill")
-                }
-                .tag(3)
+                    .tabItem {
+                        Label("Favorites", systemImage: "heart.fill")
+                    }
+                    .tag(3)
 
-                // 5. Online Internet Search Tab
-                OnlineSearchView(
-                    searchService: searchService,
-                    query: $onlineQuery,
-                    scope: $onlineScope,
-                    isArabic: isArabic,
-                    onOpenCarMode: { showCarMode = true },
-                    onOpenHelp: { showHelpSheet = true },
-                    onToggleLanguage: { isArabic.toggle() }
-                )
-                .tabItem {
-                    Label(isArabic ? "بحث" : "Search", systemImage: "magnifyingglass")
+                    // 5. Online Internet Search Tab
+                    OnlineSearchView(
+                        searchService: searchService,
+                        query: $onlineQuery,
+                        scope: $onlineScope,
+                        onOpenCarMode: { showCarMode = true },
+                        onOpenHelp: { showHelpSheet = true }
+                    )
+                    .tabItem {
+                        Label("Search", systemImage: "magnifyingglass")
+                    }
+                    .tag(4)
                 }
-                .tag(4)
-            }
-            .environment(\.layoutDirection, .leftToRight)
-            .sheet(isPresented: $showHelpSheet) {
-                HelpAndCreditsSheet()
-            }
-            .fullScreenCover(isPresented: $showCarMode) {
-                CarModeView(isArabic: isArabic)
-                    .environmentObject(player)
-            }
+                .environment(\.layoutDirection, .leftToRight)
+                .sheet(isPresented: $showHelpSheet) {
+                    HelpAndCreditsSheet()
+                }
+                .fullScreenCover(isPresented: $showCarMode) {
+                    CarModeView()
+                        .environmentObject(player)
+                }
             }
 
             // Mini Player Bar above Tab Bar
@@ -173,23 +168,18 @@ struct ContentView: View {
                     .padding(.bottom, 56)
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     @ToolbarContentBuilder
     private var topToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button(isArabic ? "EN" : "عربي") {
-                isArabic.toggle()
-            }
-            .fontWeight(.semibold)
-        }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button {
                 showCarMode = true
             } label: {
                 Image(systemName: "car.fill")
             }
-            .accessibilityLabel(isArabic ? "وضع القيادة" : "Car Mode")
+            .accessibilityLabel("Car Mode")
 
             Button {
                 showHelpSheet = true
@@ -243,7 +233,7 @@ struct ContentView: View {
                         }
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     } else {
-                        Text(isArabic ? "لا توجد محطات مطابقة." : "No matching stations found.")
+                        Text("No matching stations found.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
@@ -255,18 +245,17 @@ struct ContentView: View {
                             onlineQuery = searchText
                             onlineScope = .all
                             selectedTab = 4
-                            searchService.search(query: searchText, scope: .all, isArabic: isArabic)
+                            searchService.search(query: searchText, scope: .all)
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "magnifyingglass.circle.fill")
                                     .font(.title3)
                                     .foregroundStyle(Color.accentColor)
-                                VStack(alignment: isArabic ? .trailing : .leading, spacing: 2) {
-                                    Text(isArabic ? "ابحث عبر الإنترنت عن \"\(searchText)\"" : "Search online for \"\(searchText)\"")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Search online for \"\(searchText)\"")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.primary)
-                                        .multilineTextAlignment(isArabic ? .trailing : .leading)
-                                    Text(isArabic ? "استكشف آلاف المحطات العالمية" : "Find more stations from the internet")
+                                    Text("Find more stations from the internet")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -290,50 +279,37 @@ struct ContentView: View {
 
     private func stationRow(_ station: RadioStation, in queue: [RadioStation]? = nil) -> some View {
         let isCurrent = player.currentStation == station
-        let flagBadge = Text(station.flag)
-            .font(.title2)
-            .frame(width: 42, height: 42)
-            .background(Color(.secondarySystemFill))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-
-        let textBlock = VStack(alignment: isArabic ? .trailing : .leading, spacing: 3) {
-            Text(station.displayName(isArabic: isArabic))
-                .font(.headline)
-                .foregroundStyle(isCurrent ? Color.accentColor : .primary)
-                .multilineTextAlignment(isArabic ? .trailing : .leading)
-            Text("\(station.displayCountry(isArabic: isArabic)) · \(station.displayLanguage(isArabic: isArabic)) · \(station.genre)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .multilineTextAlignment(isArabic ? .trailing : .leading)
-        }
-
-        let favButton = Button {
-            player.toggleFavorite(station)
-        } label: {
-            Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
-                .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
-        }
-        .buttonStyle(.plain)
-
-        let playIcon = Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
-            .font(.title2)
-            .foregroundStyle(Color.accentColor)
-
         return HStack(spacing: 12) {
-            if isArabic {
-                playIcon
-                favButton
-                Spacer()
-                textBlock
-                flagBadge
-            } else {
-                flagBadge
-                textBlock
-                Spacer()
-                favButton
-                playIcon
+            Text(station.flag)
+                .font(.title2)
+                .frame(width: 42, height: 42)
+                .background(Color(.secondarySystemFill))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(station.name)
+                    .font(.headline)
+                    .foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                    .lineLimit(1)
+                Text("\(station.country) · \(station.language) · \(station.genre)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
+
+            Spacer()
+
+            Button {
+                player.toggleFavorite(station)
+            } label: {
+                Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
+                    .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
+            }
+            .buttonStyle(.plain)
+
+            Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -347,10 +323,10 @@ struct ContentView: View {
                 .font(.title3)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(station.displayName(isArabic: isArabic))
+                Text(station.name)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                Text(player.isPlaying ? (isArabic ? "بث مباشر" : "LIVE") : player.statusMessage)
+                Text(player.isPlaying ? "LIVE" : player.statusMessage)
                     .font(.caption2)
                     .foregroundStyle(player.isPlaying ? .red : .secondary)
             }
@@ -358,7 +334,7 @@ struct ContentView: View {
             Spacer()
 
             Menu {
-                Button(isArabic ? "إيقاف المؤقت" : "Timer Off") { player.setSleepTimer(minutes: 0) }
+                Button("Timer Off") { player.setSleepTimer(minutes: 0) }
                 Button("15 min") { player.setSleepTimer(minutes: 15) }
                 Button("30 min") { player.setSleepTimer(minutes: 30) }
                 Button("60 min") { player.setSleepTimer(minutes: 60) }
@@ -384,7 +360,6 @@ struct ContentView: View {
         guard !searchText.isEmpty else { return true }
         let q = searchText.lowercased()
         return station.name.lowercased().contains(q)
-            || station.nameAr.contains(q)
             || station.country.lowercased().contains(q)
             || station.genre.lowercased().contains(q)
     }
@@ -424,7 +399,7 @@ struct HelpAndCreditsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    helpCard(title: "English · Help", isRTL: false) {
+                    helpCard(title: "Help", isRTL: false) {
                         Text("• Exclusive Lists: Tune in to curated stations from Jordan 🇯🇴, United States 🇺🇸, and Turkey 🇹🇷.")
                         Divider()
                         Text("• Browse: Switch tabs to explore by Country, Language, or your saved Favorites.")
@@ -434,7 +409,7 @@ struct HelpAndCreditsSheet: View {
                         Text("• Background Audio: Keeps playing when you lock your iPhone, with Lock Screen controls and Sleep Timer.")
                     }
 
-                    helpCard(title: "English · Credits", isRTL: false) {
+                    helpCard(title: "Credits", isRTL: false) {
                         Text("Created & curated for Osama Alkam.\nWaveTune Radio Osa for iPhone.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -490,6 +465,7 @@ struct HelpAndCreditsSheet: View {
                 }
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private func helpCard<Content: View>(title: String, isRTL: Bool, @ViewBuilder content: () -> Content) -> some View {

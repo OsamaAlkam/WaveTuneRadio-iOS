@@ -8,12 +8,12 @@ enum RadioSearchScope: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    func label(isArabic: Bool) -> String {
+    var label: String {
         switch self {
-        case .all: return isArabic ? "الكل" : "All"
-        case .name: return isArabic ? "الاسم" : "Name"
-        case .country: return isArabic ? "الدولة" : "Country"
-        case .language: return isArabic ? "اللغة" : "Language"
+        case .all: return "All"
+        case .name: return "Name"
+        case .country: return "Country"
+        case .language: return "Language"
         }
     }
 }
@@ -55,7 +55,7 @@ final class RadioSearchService: ObservableObject {
         hasSearched = false
     }
 
-    func search(query: String, scope: RadioSearchScope, isArabic: Bool = false) {
+    func search(query: String, scope: RadioSearchScope) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         activeTask?.cancel()
 
@@ -82,9 +82,7 @@ final class RadioSearchService: ObservableObject {
                 guard !Task.isCancelled else { return }
                 self.results = []
                 self.isSearching = false
-                self.errorMessage = isArabic
-                    ? "تعذّر البحث الآن. تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
-                    : "Unable to search right now. Check your internet connection and try again."
+                self.errorMessage = "Unable to search right now. Check your internet connection and try again."
             }
         }
     }

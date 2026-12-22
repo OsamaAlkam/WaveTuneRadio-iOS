@@ -4,7 +4,6 @@ import UIKit
 struct CarModeView: View {
     @EnvironmentObject var player: RadioPlayerManager
     @Environment(\.dismiss) private var dismiss
-    let isArabic: Bool
 
     @State private var selectedRegion: String = "ALL"
 
@@ -26,7 +25,7 @@ struct CarModeView: View {
             VStack(spacing: 24) {
                 // Top Bar: Car Mode Title + Large Exit Button
                 HStack {
-                    Label(isArabic ? "وضع القيادة" : "Car Mode", systemImage: "car.fill")
+                    Label("Car Mode", systemImage: "car.fill")
                         .font(.title2.bold())
                         .foregroundStyle(.white)
 
@@ -35,7 +34,7 @@ struct CarModeView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text(isArabic ? "خروج" : "Exit")
+                        Text("Exit")
                             .font(.headline.bold())
                             .foregroundStyle(.white)
                             .padding(.horizontal, 20)
@@ -48,10 +47,10 @@ struct CarModeView: View {
 
                 // Quick Switcher (Favorites / Jordan / US / Turkey)
                 HStack(spacing: 10) {
-                    regionButton(code: "FAVORITES", flag: "❤️", title: isArabic ? "المفضلة" : "Favs")
-                    regionButton(code: "Jordan", flag: "🇯🇴", title: isArabic ? "الأردن" : "Jordan")
-                    regionButton(code: "United States", flag: "🇺🇸", title: isArabic ? "أمريكا" : "US")
-                    regionButton(code: "Turkey", flag: "🇹🇷", title: isArabic ? "تركيا" : "Turkey")
+                    regionButton(code: "FAVORITES", flag: "❤️", title: "Favs")
+                    regionButton(code: "Jordan", flag: "🇯🇴", title: "Jordan")
+                    regionButton(code: "United States", flag: "🇺🇸", title: "US")
+                    regionButton(code: "Turkey", flag: "🇹🇷", title: "Turkey")
                 }
                 .padding(.horizontal, 16)
 
@@ -62,7 +61,7 @@ struct CarModeView: View {
                     Text(player.currentStation?.flag ?? "📻")
                         .font(.system(size: 72))
 
-                    Text(player.currentStation?.displayName(isArabic: isArabic) ?? (isArabic ? "اختر محطة" : "Tap Play to Start"))
+                    Text(player.currentStation?.name ?? "Tap Play to Start")
                         .font(.system(size: 32, weight: .bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -70,7 +69,7 @@ struct CarModeView: View {
                         .padding(.horizontal, 16)
 
                     if let station = player.currentStation {
-                        Text("\(station.displayCountry(isArabic: isArabic)) · \(station.genre)")
+                        Text("\(station.country) · \(station.genre)")
                             .font(.title3)
                             .foregroundStyle(.white.opacity(0.75))
                             .lineLimit(1)
@@ -80,7 +79,7 @@ struct CarModeView: View {
                         Circle()
                             .fill(player.isPlaying ? Color.red : Color.gray)
                             .frame(width: 10, height: 10)
-                        Text(player.isPlaying ? (isArabic ? "بث مباشر" : "LIVE") : (player.statusMessage.isEmpty ? (isArabic ? "جاهز" : "Ready") : player.statusMessage))
+                        Text(player.isPlaying ? "LIVE" : (player.statusMessage.isEmpty ? "Ready" : player.statusMessage))
                             .font(.headline)
                             .foregroundStyle(player.isPlaying ? .red : .white.opacity(0.7))
                     }
@@ -125,7 +124,6 @@ struct CarModeView: View {
                             .background(Color.white.opacity(0.16), in: Circle())
                     }
                 }
-                .environment(\.layoutDirection, .leftToRight)
 
                 // Bottom Favorite Button
                 if let station = player.currentStation {
@@ -133,9 +131,7 @@ struct CarModeView: View {
                         player.toggleFavorite(station)
                     } label: {
                         Label(
-                            player.isFavorite(station)
-                                ? (isArabic ? "في المفضلة" : "Saved to Favorites")
-                                : (isArabic ? "إضافة للمفضلة" : "Add to Favorites"),
+                            player.isFavorite(station) ? "Saved to Favorites" : "Add to Favorites",
                             systemImage: player.isFavorite(station) ? "heart.fill" : "heart"
                         )
                         .font(.headline)
@@ -150,7 +146,7 @@ struct CarModeView: View {
                 Spacer(minLength: 12)
             }
         }
-        .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
+        .environment(\.layoutDirection, .leftToRight)
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
         }
