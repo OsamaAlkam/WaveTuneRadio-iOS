@@ -174,7 +174,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeFavoritesSections() -> [CPListSection] {
-        let favorites = StationCatalog.all.filter { player.isFavorite($0) }
+        let favorites = player.favoriteStations
         if favorites.isEmpty {
             let emptyItem = CPListItem(
                 text: "No Favorites Yet",

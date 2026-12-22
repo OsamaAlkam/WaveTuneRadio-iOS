@@ -3,7 +3,11 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var player: RadioPlayerManager
     @State private var isArabic = false
+    @State private var selectedTab = 0
     @State private var searchText = ""
+    @State private var onlineQuery = ""
+    @State private var onlineScope: RadioSearchScope = .all
+    @StateObject private var searchService = RadioSearchService()
     @State private var selectedExclusiveCountry = "ALL"
     @State private var selectedCountry = "ALL"
     @State private var selectedLanguage = "ALL"
@@ -20,7 +24,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            TabView {
+            TabView(selection: $selectedTab) {
                 // 1. Exclusive Tab (Jordan, US, Turkey)
                 NavigationStack {
                     stationListView(
@@ -34,11 +38,13 @@ struct ContentView: View {
                         }
                     )
                     .navigationTitle(isArabic ? "حصري (الأردن · أمريكا · تركيا)" : "Exclusive")
+                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في القائمة..." : "Filter stations...")
                     .toolbar { topToolbar }
                 }
                 .tabItem {
                     Label(isArabic ? "حصري" : "Exclusive", systemImage: "star.fill")
                 }
+                .tag(0)
 
                 // 2. By Country Tab
                 NavigationStack {
@@ -53,11 +59,13 @@ struct ContentView: View {
                         }
                     )
                     .navigationTitle(isArabic ? "حسب الدولة" : "Countries")
+                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في القائمة..." : "Filter stations...")
                     .toolbar { topToolbar }
                 }
                 .tabItem {
                     Label(isArabic ? "الدول" : "Countries", systemImage: "globe")
                 }
+                .tag(1)
 
                 // 3. By Language Tab
                 NavigationStack {
@@ -72,11 +80,13 @@ struct ContentView: View {
                         }
                     )
                     .navigationTitle(isArabic ? "حسب اللغة" : "Languages")
+                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في القائمة..." : "Filter stations...")
                     .toolbar { topToolbar }
                 }
                 .tabItem {
                     Label(isArabic ? "اللغات" : "Languages", systemImage: "character.bubble")
                 }
+                .tag(2)
 
                 // 4. Favorites Tab
                 NavigationStack {
@@ -89,20 +99,39 @@ struct ContentView: View {
                             )
                         } else {
                             List(favoriteStations) { station in
-                                stationRow(station)
+                                stationRow(station, in: favoriteStations)
                             }
                             .listStyle(.insetGrouped)
+                            .safeAreaInset(edge: .bottom) {
+                                Color.clear.frame(height: player.currentStation != nil ? 76 : 0)
+                            }
                         }
                     }
                     .navigationTitle(isArabic ? "المفضلة" : "Favorites")
+                    .searchable(text: $searchText, prompt: isArabic ? "ابحث في المفضلة..." : "Filter favorites...")
                     .toolbar { topToolbar }
                 }
                 .tabItem {
                     Label(isArabic ? "المفضلة" : "Favorites", systemImage: "heart.fill")
                 }
+                .tag(3)
+
+                // 5. Online Internet Search Tab
+                OnlineSearchView(
+                    searchService: searchService,
+                    query: $onlineQuery,
+                    scope: $onlineScope,
+                    isArabic: isArabic,
+                    onOpenCarMode: { showCarMode = true },
+                    onOpenHelp: { showHelpSheet = true },
+                    onToggleLanguage: { isArabic.toggle() }
+                )
+                .tabItem {
+                    Label(isArabic ? "بحث" : "Search", systemImage: "magnifyingglass")
+                }
+                .tag(4)
             }
             .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
-            .searchable(text: $searchText, prompt: isArabic ? "ابحث عن محطة..." : "Search stations...")
             .sheet(isPresented: $showHelpSheet) {
                 HelpAndCreditsSheet()
             }
@@ -172,8 +201,40 @@ struct ContentView: View {
                 .padding(.vertical, 10)
             }
 
-            List(stations) { station in
-                stationRow(station)
+            List {
+                ForEach(stations) { station in
+                    stationRow(station, in: stations)
+                }
+
+                if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Section {
+                        Button {
+                            onlineQuery = searchText
+                            onlineScope = .all
+                            selectedTab = 4
+                            searchService.search(query: searchText, scope: .all, isArabic: isArabic)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "magnifyingglass.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(Color.accentColor)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(isArabic ? "ابحث عبر الإنترنت عن \"\(searchText)\"" : "Search online for \"\(searchText)\"")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                    Text(isArabic ? "استكشف آلاف المحطات العالمية" : "Find more stations from the internet")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.forward")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
             }
             .listStyle(.insetGrouped)
             .safeAreaInset(edge: .bottom) {
@@ -182,7 +243,7 @@ struct ContentView: View {
         }
     }
 
-    private func stationRow(_ station: RadioStation) -> some View {
+    private func stationRow(_ station: RadioStation, in queue: [RadioStation]? = nil) -> some View {
         let isCurrent = player.currentStation == station
         return HStack(spacing: 12) {
             Text(station.flag)
@@ -217,7 +278,7 @@ struct ContentView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            player.play(station)
+            player.play(station, in: queue)
         }
     }
 
@@ -292,7 +353,7 @@ struct ContentView: View {
     }
 
     private var favoriteStations: [RadioStation] {
-        StationCatalog.all.filter { player.isFavorite($0) && matchesSearch($0) }
+        player.favoriteStations.filter { matchesSearch($0) }
     }
 }
 
@@ -305,6 +366,7 @@ struct HelpAndCreditsSheet: View {
                 Section("English · Help") {
                     Text("• Exclusive Lists: Tune in to curated stations from Jordan 🇯🇴, United States 🇺🇸, and Turkey 🇹🇷.")
                     Text("• Browse: Switch tabs to explore by Country, Language, or your saved Favorites.")
+                    Text("• Online Search: Use the Search tab to find thousands of live stations from the internet by name, country, language, or genre, and save them to Favorites & CarPlay.")
                     Text("• Background Audio: Keeps playing when you lock your iPhone, with Lock Screen controls and Sleep Timer.")
                 }
 
@@ -317,6 +379,7 @@ struct HelpAndCreditsSheet: View {
                 Section("العربية · المساعدة") {
                     Text("• القائمة الحصرية: استمع لمحطات مختارة من الأردن 🇯🇴 والولايات المتحدة 🇺🇸 وتركيا 🇹🇷.")
                     Text("• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.")
+                    Text("• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة وCarPlay.")
                     Text("• التشغيل في الخلفية: يستمر البث عند قفل شاشة الآيفون مع التحكم من شاشة القفل ومؤقت النوم.")
                 }
                 .environment(\.layoutDirection, .rightToLeft)

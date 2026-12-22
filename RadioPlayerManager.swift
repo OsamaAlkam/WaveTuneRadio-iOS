@@ -11,13 +11,26 @@ final class RadioPlayerManager: ObservableObject {
     @Published var isBuffering: Bool = false
     @Published var statusMessage: String = ""
     @Published var favoriteIDs: Set<String> = []
+    @Published var savedStations: [RadioStation] = []
     @Published var sleepTimerMinutes: Int = 0
+
+    var favoriteStations: [RadioStation] {
+        var result: [RadioStation] = []
+        var seen = Set<String>()
+        for station in StationCatalog.all + savedStations where favoriteIDs.contains(station.id) {
+            if seen.insert(station.id).inserted {
+                result.append(station)
+            }
+        }
+        return result
+    }
 
     private var player: AVPlayer?
     private var cancellables = Set<AnyCancellable>()
     private var sleepWorkItem: DispatchWorkItem?
     private var currentQueue: [RadioStation] = StationCatalog.all
     private let favoritesKey = "wavetune_ios_favorites"
+    private let savedStationsKey = "wavetune_ios_saved_stations"
 
     init() {
         loadFavorites()
@@ -127,10 +140,18 @@ final class RadioPlayerManager: ObservableObject {
     func toggleFavorite(_ station: RadioStation) {
         if favoriteIDs.contains(station.id) {
             favoriteIDs.remove(station.id)
+            savedStations.removeAll { $0.id == station.id }
         } else {
             favoriteIDs.insert(station.id)
+            let isInCatalog = StationCatalog.all.contains { $0.id == station.id }
+            if !isInCatalog && !savedStations.contains(where: { $0.id == station.id }) {
+                savedStations.append(station)
+            }
         }
         UserDefaults.standard.set(Array(favoriteIDs), forKey: favoritesKey)
+        if let encoded = try? JSONEncoder().encode(savedStations) {
+            UserDefaults.standard.set(encoded, forKey: savedStationsKey)
+        }
     }
 
     func isFavorite(_ station: RadioStation) -> Bool {
@@ -167,6 +188,10 @@ final class RadioPlayerManager: ObservableObject {
     private func loadFavorites() {
         if let saved = UserDefaults.standard.stringArray(forKey: favoritesKey) {
             favoriteIDs = Set(saved)
+        }
+        if let data = UserDefaults.standard.data(forKey: savedStationsKey),
+           let decoded = try? JSONDecoder().decode([RadioStation].self, from: data) {
+            savedStations = decoded
         }
     }
 

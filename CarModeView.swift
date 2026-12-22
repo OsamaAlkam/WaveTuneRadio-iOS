@@ -10,7 +10,7 @@ struct CarModeView: View {
 
     private var activeList: [RadioStation] {
         if selectedRegion == "FAVORITES" {
-            return StationCatalog.all.filter { player.isFavorite($0) }
+            return player.favoriteStations
         }
         let base = StationCatalog.all.filter { $0.exclusive }
         if selectedRegion == "ALL" {

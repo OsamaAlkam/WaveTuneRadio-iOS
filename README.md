@@ -38,3 +38,12 @@ Apple requires approving the `com.apple.developer.carplay-audio` entitlement on 
 1. Request the **CarPlay Audio** entitlement at [developer.apple.com/contact/carplay](https://developer.apple.com/contact/carplay/).
 2. Once approved, regenerate your provisioning profile in Xcode and run on your iPhone.
 3. *(If building to a physical iPhone without Apple CarPlay approval yet, temporarily remove the `entitlements` section and `CODE_SIGN_ENTITLEMENTS` line in `project.yml`.)*
+
+## Online Station Search
+
+WaveTune Radio Osa includes live internet radio search powered by the public [Radio Browser API](https://www.radio-browser.info/):
+
+- **Search Tab:** Find thousands of live stations worldwide by **Name**, **Country**, **Language**, or **Genre** (`All`, `Name`, `Country`, `Language` filters).
+- **Quick Searches:** One-tap suggestions (`Quran`, `Arabic`, `Jordan`, `Turkish`, `Jazz`, `News`, `BBC`, `Rock`).
+- **One-Tap Escalation:** Filtering locally in Exclusive/Countries/Languages shows a shortcut to search online for the same keyword.
+- **Persistent Online Favorites:** Hearting any online station saves it to `UserDefaults` so it appears in **Favorites**, **Car Mode**, and **Apple CarPlay**.
