@@ -12,6 +12,7 @@ targets:
         excludes:
           - project.yml
           - README.md
+          - Info.plist
           - WaveTuneRadio.entitlements
     info:
       path: Info.plist

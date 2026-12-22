@@ -14,6 +14,16 @@ final class RadioPlayerManager: ObservableObject {
     @Published var favoriteIDs: Set<String> = []
     @Published var savedStations: [RadioStation] = []
     @Published var sleepTimerMinutes: Int = 0
+    @Published var audioDiagnosticMessage: String?
+
+    var backgroundAudioModeEnabled: Bool {
+        let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
+        return modes.contains("audio")
+    }
+
+    var currentAudioCategory: String {
+        AVAudioSession.sharedInstance().category.rawValue
+    }
 
     var favoriteStations: [RadioStation] {
         var result: [RadioStation] = []
@@ -38,12 +48,13 @@ final class RadioPlayerManager: ObservableObject {
 
     init() {
         loadFavorites()
-        activateAudioSession()
+        configureAudioCategory()
         setupRemoteCommandCenter()
         setupSessionObservers()
         DispatchQueue.main.async {
             UIApplication.shared.beginReceivingRemoteControlEvents()
         }
+        print("[WaveTune Audio] init — UIBackgroundModes contains audio: \(backgroundAudioModeEnabled), category: \(currentAudioCategory)")
     }
 
     func play(_ station: RadioStation, in queue: [RadioStation]? = nil) {
@@ -103,6 +114,7 @@ final class RadioPlayerManager: ObservableObject {
                     self.isBuffering = false
                     self.isPlaying = false
                     self.statusMessage = item.error?.localizedDescription ?? "Stream unavailable"
+                    print("[WaveTune Audio] item failed: \(self.statusMessage)")
                     if let st = self.currentStation {
                         self.updateNowPlayingInfo(for: st)
                     }
@@ -130,6 +142,7 @@ final class RadioPlayerManager: ObservableObject {
                     if self.statusMessage == "LIVE" || self.statusMessage == "Connecting..." {
                         self.statusMessage = "Paused"
                     }
+                    print("[WaveTune Audio] timeControlStatus -> paused (appState=\(UIApplication.shared.applicationState.rawValue), shouldBePlaying=\(self.shouldBePlaying))")
                 @unknown default:
                     break
                 }
@@ -143,6 +156,7 @@ final class RadioPlayerManager: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self = self, self.shouldBePlaying else { return }
+                print("[WaveTune Audio] playback stalled, attempting reconnect")
                 self.statusMessage = "Reconnecting..."
                 self.isBuffering = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
@@ -219,29 +233,43 @@ final class RadioPlayerManager: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(minutes * 60), execute: work)
     }
 
+    /// Sets the audio session category to `.playback` without interrupting an already-configured session.
+    func configureAudioCategory() {
+        let session = AVAudioSession.sharedInstance()
+        guard session.category != .playback || session.mode != .default else {
+            return
+        }
+        do {
+            try session.setCategory(.playback, mode: .default, options: [])
+            audioDiagnosticMessage = nil
+        } catch {
+            audioDiagnosticMessage = "setCategory error: \(error.localizedDescription)"
+            print("[WaveTune Audio] setCategory error: \(error.localizedDescription)")
+        }
+    }
+
+    /// Ensures `.playback` category is set and activates the session for playback.
     func activateAudioSession() {
+        configureAudioCategory()
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playback, mode: .default, policy: .longFormAudio, options: [])
-            try session.setActive(true, options: [])
+            try session.setActive(true)
+            audioDiagnosticMessage = nil
         } catch {
-            do {
-                try session.setCategory(.playback, mode: .default, options: [])
-                try session.setActive(true)
-            } catch {
-                print("AVAudioSession error: \(error.localizedDescription)")
-            }
+            audioDiagnosticMessage = "setActive error: \(error.localizedDescription)"
+            print("[WaveTune Audio] setActive error: \(error.localizedDescription)")
         }
     }
 
     private func setupSessionObservers() {
-        // Keep audio session & lock-screen metadata alive when app backgrounds / screen locks
+        // Keep playback running if iOS pauses transiently during lock/background transition
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                guard let self = self, self.shouldBePlaying else { return }
-                self.activateAudioSession()
-                if let player = self.player, player.timeControlStatus != .playing {
+                guard let self = self else { return }
+                print("[WaveTune Audio] didEnterBackground — shouldBePlaying=\(self.shouldBePlaying), isPlaying=\(self.isPlaying), bgMode=\(self.backgroundAudioModeEnabled)")
+                guard self.shouldBePlaying else { return }
+                if let player = self.player, player.timeControlStatus == .paused {
                     player.play()
                 }
                 if let st = self.currentStation {
@@ -271,6 +299,7 @@ final class RadioPlayerManager: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self = self else { return }
+                print("[WaveTune Audio] mediaServicesWereReset")
                 self.activateAudioSession()
                 if self.shouldBePlaying, let st = self.currentStation {
                     self.currentStation = nil
@@ -293,12 +322,14 @@ final class RadioPlayerManager: ObservableObject {
             player?.pause()
             isPlaying = false
             isBuffering = false
+            print("[WaveTune Audio] interruption began (wasPlaying=\(wasPlayingBeforeInterruption))")
             if let st = currentStation {
                 updateNowPlayingInfo(for: st)
             }
         case .ended:
             let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
             let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
+            print("[WaveTune Audio] interruption ended (shouldResume=\(options.contains(.shouldResume)))")
             if wasPlayingBeforeInterruption && (options.contains(.shouldResume) || shouldBePlaying) {
                 activateAudioSession()
                 player?.play()
@@ -317,6 +348,7 @@ final class RadioPlayerManager: ObservableObject {
         }
 
         if reason == .oldDeviceUnavailable {
+            print("[WaveTune Audio] oldDeviceUnavailable — pausing")
             shouldBePlaying = false
             player?.pause()
             isPlaying = false

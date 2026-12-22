@@ -359,6 +359,7 @@ struct ContentView: View {
 
 struct HelpAndCreditsSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var player = RadioPlayerManager.shared
 
     var body: some View {
         NavigationStack {
@@ -390,6 +391,28 @@ struct HelpAndCreditsSheet: View {
                         .foregroundStyle(.secondary)
                 }
                 .environment(\.layoutDirection, .rightToLeft)
+
+                Section("Background Audio Status") {
+                    HStack {
+                        Text("UIBackgroundModes: audio")
+                        Spacer()
+                        Text(player.backgroundAudioModeEnabled ? "Enabled ✅" : "MISSING ❌")
+                            .foregroundStyle(player.backgroundAudioModeEnabled ? .green : .red)
+                            .fontWeight(.semibold)
+                    }
+                    HStack {
+                        Text("Audio Category")
+                        Spacer()
+                        Text(player.currentAudioCategory)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let error = player.audioDiagnosticMessage {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+                }
             }
             .navigationTitle("Help & Credits")
             .toolbar {
