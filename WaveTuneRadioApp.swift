@@ -3,7 +3,7 @@ import AVFoundation
 
 @main
 struct WaveTuneRadioApp: App {
-    @StateObject private var player = RadioPlayerManager()
+    @ObservedObject private var player = RadioPlayerManager.shared
 
     init() {
         configureAudioSession()

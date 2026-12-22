@@ -19,3 +19,22 @@ open WaveTuneRadio.xcodeproj
 2. Drag all `.swift` files, `Info.plist`, and `Assets.xcassets` into the project.
 3. Under **Signing & Capabilities**, select your Apple Developer Team and add **Background Modes → Audio, AirPlay, and Picture in Picture**.
 4. Connect your iPhone and press **Run (`⌘R`)**.
+
+## Apple CarPlay
+
+WaveTune Radio Osa includes full native **CarPlay** support via [`CarPlaySceneDelegate.swift`](CarPlaySceneDelegate.swift):
+
+- **4 CarPlay Tabs:** Exclusive (**Jordan 🇯🇴, US 🇺🇸, Turkey 🇹🇷**), **Countries**, **Languages**, and **Favorites**
+- **Now Playing Screen:** Live stream controls with steering-wheel **Previous / Next** skipping and a **Favorite (Heart)** button
+- **Synced State:** Playing or favoriting a station on iPhone updates CarPlay live (and vice versa)
+
+### Testing in the CarPlay Simulator
+1. Open the project in Xcode and run on an **iPhone Simulator** (`⌘R`).
+2. In the Simulator menu bar, choose **I/O → External Displays → CarPlay**.
+3. Open **WaveTune Radio Osa** on the CarPlay display.
+
+### Running in a Real Car
+Apple requires approving the `com.apple.developer.carplay-audio` entitlement on your Apple Developer account before installing onto a physical iPhone/car:
+1. Request the **CarPlay Audio** entitlement at [developer.apple.com/contact/carplay](https://developer.apple.com/contact/carplay/).
+2. Once approved, regenerate your provisioning profile in Xcode and run on your iPhone.
+3. *(If building to a physical iPhone without Apple CarPlay approval yet, temporarily remove the `entitlements` section and `CODE_SIGN_ENTITLEMENTS` line in `project.yml`.)*

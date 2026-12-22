@@ -4,6 +4,8 @@ import MediaPlayer
 import Combine
 
 final class RadioPlayerManager: ObservableObject {
+    static let shared = RadioPlayerManager()
+
     @Published var currentStation: RadioStation?
     @Published var isPlaying: Bool = false
     @Published var isBuffering: Bool = false
@@ -14,6 +16,7 @@ final class RadioPlayerManager: ObservableObject {
     private var player: AVPlayer?
     private var cancellables = Set<AnyCancellable>()
     private var sleepWorkItem: DispatchWorkItem?
+    private var currentQueue: [RadioStation] = StationCatalog.all
     private let favoritesKey = "wavetune_ios_favorites"
 
     init() {
@@ -21,7 +24,11 @@ final class RadioPlayerManager: ObservableObject {
         setupRemoteCommandCenter()
     }
 
-    func play(_ station: RadioStation) {
+    func play(_ station: RadioStation, in queue: [RadioStation]? = nil) {
+        if let queue = queue, !queue.isEmpty {
+            currentQueue = queue
+        }
+
         if currentStation == station {
             togglePlayPause()
             return
@@ -173,6 +180,17 @@ final class RadioPlayerManager: ObservableObject {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
+    func skipStation(by delta: Int) {
+        let list = currentQueue.isEmpty ? StationCatalog.all : currentQueue
+        guard !list.isEmpty else { return }
+        guard let current = currentStation, let idx = list.firstIndex(of: current) else {
+            play(list[0], in: list)
+            return
+        }
+        let nextIdx = (idx + delta + list.count) % list.count
+        play(list[nextIdx], in: list)
+    }
+
     private func setupRemoteCommandCenter() {
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { [weak self] _ in
@@ -185,6 +203,16 @@ final class RadioPlayerManager: ObservableObject {
         }
         center.togglePlayPauseCommand.addTarget { [weak self] _ in
             self?.togglePlayPause()
+            return .success
+        }
+        center.nextTrackCommand.isEnabled = true
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            self?.skipStation(by: 1)
+            return .success
+        }
+        center.previousTrackCommand.isEnabled = true
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            self?.skipStation(by: -1)
             return .success
         }
     }

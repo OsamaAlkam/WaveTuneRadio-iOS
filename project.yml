@@ -12,12 +12,16 @@ targets:
         excludes:
           - project.yml
           - README.md
+          - WaveTuneRadio.entitlements
     info:
       path: Info.plist
+    entitlements:
+      path: WaveTuneRadio.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.osamaalkam.wavetuneradio
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: WaveTuneRadio.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
