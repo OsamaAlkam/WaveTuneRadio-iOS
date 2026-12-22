@@ -145,7 +145,7 @@ struct ContentView: View {
                 }
                 .tag(4)
             }
-            .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
+            .environment(\.layoutDirection, .leftToRight)
             .sheet(isPresented: $showHelpSheet) {
                 HelpAndCreditsSheet()
             }
@@ -260,36 +260,50 @@ struct ContentView: View {
 
     private func stationRow(_ station: RadioStation, in queue: [RadioStation]? = nil) -> some View {
         let isCurrent = player.currentStation == station
+        let flagBadge = Text(station.flag)
+            .font(.title2)
+            .frame(width: 42, height: 42)
+            .background(Color(.secondarySystemFill))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+        let textBlock = VStack(alignment: isArabic ? .trailing : .leading, spacing: 3) {
+            Text(station.displayName(isArabic: isArabic))
+                .font(.headline)
+                .foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                .multilineTextAlignment(isArabic ? .trailing : .leading)
+            Text("\(station.displayCountry(isArabic: isArabic)) · \(station.displayLanguage(isArabic: isArabic)) · \(station.genre)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .multilineTextAlignment(isArabic ? .trailing : .leading)
+        }
+
+        let favButton = Button {
+            player.toggleFavorite(station)
+        } label: {
+            Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
+                .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
+        }
+        .buttonStyle(.plain)
+
+        let playIcon = Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
+            .font(.title2)
+            .foregroundStyle(Color.accentColor)
+
         return HStack(spacing: 12) {
-            Text(station.flag)
-                .font(.title2)
-                .frame(width: 42, height: 42)
-                .background(Color(.secondarySystemFill))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(station.displayName(isArabic: isArabic))
-                    .font(.headline)
-                    .foregroundStyle(isCurrent ? Color.accentColor : .primary)
-                Text("\(station.displayCountry(isArabic: isArabic)) · \(station.displayLanguage(isArabic: isArabic)) · \(station.genre)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            if isArabic {
+                playIcon
+                favButton
+                Spacer()
+                textBlock
+                flagBadge
+            } else {
+                flagBadge
+                textBlock
+                Spacer()
+                favButton
+                playIcon
             }
-
-            Spacer()
-
-            Button {
-                player.toggleFavorite(station)
-            } label: {
-                Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
-                    .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
-            }
-            .buttonStyle(.plain)
-
-            Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -394,18 +408,26 @@ struct HelpAndCreditsSheet: View {
 
                 Section("العربية · المساعدة") {
                     Text("• القائمة الحصرية: استمع لمحطات مختارة من الأردن 🇯🇴 والولايات المتحدة 🇺🇸 وتركيا 🇹🇷.")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .multilineTextAlignment(.trailing)
                     Text("• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .multilineTextAlignment(.trailing)
                     Text("• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة وCarPlay.")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .multilineTextAlignment(.trailing)
                     Text("• التشغيل في الخلفية: يستمر البث عند قفل شاشة الآيفون مع التحكم من شاشة القفل ومؤقت النوم.")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .multilineTextAlignment(.trailing)
                 }
-                .environment(\.layoutDirection, .rightToLeft)
 
                 Section("العربية · الحقوق والاعتمادات") {
                     Text("تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).\nتطبيق راديو ويف تيون Osa للآيفون.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .multilineTextAlignment(.trailing)
                 }
-                .environment(\.layoutDirection, .rightToLeft)
 
                 Section("Background Audio Status") {
                     HStack {

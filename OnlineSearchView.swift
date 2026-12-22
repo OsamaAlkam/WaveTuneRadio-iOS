@@ -208,37 +208,51 @@ struct OnlineSearchView: View {
 
     private func searchResultRow(_ station: RadioStation) -> some View {
         let isCurrent = player.currentStation == station
+        let flagBadge = Text(station.flag)
+            .font(.title2)
+            .frame(width: 42, height: 42)
+            .background(Color(.secondarySystemFill))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+        let textBlock = VStack(alignment: isArabic ? .trailing : .leading, spacing: 3) {
+            Text(station.name)
+                .font(.headline)
+                .foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                .lineLimit(1)
+                .multilineTextAlignment(isArabic ? .trailing : .leading)
+            Text("\(station.country) · \(station.language) · \(station.genre)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .multilineTextAlignment(isArabic ? .trailing : .leading)
+        }
+
+        let favButton = Button {
+            player.toggleFavorite(station)
+        } label: {
+            Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
+                .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
+        }
+        .buttonStyle(.plain)
+
+        let playIcon = Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
+            .font(.title2)
+            .foregroundStyle(Color.accentColor)
+
         return HStack(spacing: 12) {
-            Text(station.flag)
-                .font(.title2)
-                .frame(width: 42, height: 42)
-                .background(Color(.secondarySystemFill))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(station.name)
-                    .font(.headline)
-                    .foregroundStyle(isCurrent ? Color.accentColor : .primary)
-                    .lineLimit(1)
-                Text("\(station.country) · \(station.language) · \(station.genre)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            if isArabic {
+                playIcon
+                favButton
+                Spacer()
+                textBlock
+                flagBadge
+            } else {
+                flagBadge
+                textBlock
+                Spacer()
+                favButton
+                playIcon
             }
-
-            Spacer()
-
-            Button {
-                player.toggleFavorite(station)
-            } label: {
-                Image(systemName: player.isFavorite(station) ? "heart.fill" : "heart")
-                    .foregroundStyle(player.isFavorite(station) ? .red : .secondary)
-            }
-            .buttonStyle(.plain)
-
-            Image(systemName: isCurrent && player.isPlaying ? "waveform" : "play.circle.fill")
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
         }
         .contentShape(Rectangle())
         .onTapGesture {
