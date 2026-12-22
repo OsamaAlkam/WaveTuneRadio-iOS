@@ -1,4 +1,4 @@
-# WaveTune Radio — Standalone iPhone App (SwiftUI)
+# WaveTune Radio Osa — Standalone iPhone App (SwiftUI)
 
 A standalone native iOS (SwiftUI) internet radio app inspired by TuneIn Radio, featuring Exclusive lists for **Jordan 🇯🇴**, **United States 🇺🇸**, and **Turkey 🇹🇷**, browsing by **Country** and **Language**, background audio with iPhone Lock Screen controls, Sleep Timer, Favorites, and bilingual **Arabic & English** UI, Help, and Credits (**Osama Alkam / أسامة علقم**).
 

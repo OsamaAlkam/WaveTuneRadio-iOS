@@ -309,7 +309,7 @@ struct HelpAndCreditsSheet: View {
                 }
 
                 Section("English · Credits") {
-                    Text("Created & curated for Osama Alkam.\nWaveTune Internet Radio for iPhone.")
+                    Text("Created & curated for Osama Alkam.\nWaveTune Radio Osa for iPhone.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -322,7 +322,7 @@ struct HelpAndCreditsSheet: View {
                 .environment(\.layoutDirection, .rightToLeft)
 
                 Section("العربية · الحقوق والاعتمادات") {
-                    Text("تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).\nتطبيق راديو ويف تيون للآيفون.")
+                    Text("تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).\nتطبيق راديو ويف تيون Osa للآيفون.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
