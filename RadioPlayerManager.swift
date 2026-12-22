@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import MediaPlayer
 import Combine
+import UIKit
 
 final class RadioPlayerManager: ObservableObject {
     static let shared = RadioPlayerManager()
@@ -26,15 +27,23 @@ final class RadioPlayerManager: ObservableObject {
     }
 
     private var player: AVPlayer?
-    private var cancellables = Set<AnyCancellable>()
+    private var playerCancellables = Set<AnyCancellable>()
+    private var sessionCancellables = Set<AnyCancellable>()
     private var sleepWorkItem: DispatchWorkItem?
     private var currentQueue: [RadioStation] = StationCatalog.all
+    private var shouldBePlaying = false
+    private var wasPlayingBeforeInterruption = false
     private let favoritesKey = "wavetune_ios_favorites"
     private let savedStationsKey = "wavetune_ios_saved_stations"
 
     init() {
         loadFavorites()
+        activateAudioSession()
         setupRemoteCommandCenter()
+        setupSessionObservers()
+        DispatchQueue.main.async {
+            UIApplication.shared.beginReceivingRemoteControlEvents()
+        }
     }
 
     func play(_ station: RadioStation, in queue: [RadioStation]? = nil) {
@@ -52,9 +61,10 @@ final class RadioPlayerManager: ObservableObject {
             return
         }
 
+        shouldBePlaying = true
         activateAudioSession()
 
-        cancellables.removeAll()
+        playerCancellables.removeAll()
         player?.pause()
 
         currentStation = station
@@ -63,11 +73,15 @@ final class RadioPlayerManager: ObservableObject {
         statusMessage = "Connecting..."
 
         let asset = AVURLAsset(url: url, options: [
-            "AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": "WaveTuneRadio/1.0"]
+            "AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": "WaveTuneRadioOsa/1.0"]
         ])
         let item = AVPlayerItem(asset: asset)
+        item.canUseNetworkResourcesForLiveStreamingWhilePaused = true
+
         let newPlayer = AVPlayer(playerItem: item)
         newPlayer.automaticallyWaitsToMinimizeStalling = true
+        newPlayer.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
+        newPlayer.preventsDisplaySleepDuringVideoPlayback = false
         self.player = newPlayer
 
         item.publisher(for: \.status)
@@ -77,16 +91,26 @@ final class RadioPlayerManager: ObservableObject {
                 switch status {
                 case .readyToPlay:
                     self.isBuffering = false
-                    self.statusMessage = "LIVE"
+                    if self.shouldBePlaying {
+                        self.statusMessage = "LIVE"
+                        if newPlayer.timeControlStatus == .paused {
+                            self.activateAudioSession()
+                            newPlayer.play()
+                        }
+                    }
                 case .failed:
+                    self.shouldBePlaying = false
                     self.isBuffering = false
                     self.isPlaying = false
                     self.statusMessage = item.error?.localizedDescription ?? "Stream unavailable"
+                    if let st = self.currentStation {
+                        self.updateNowPlayingInfo(for: st)
+                    }
                 default:
                     break
                 }
             }
-            .store(in: &cancellables)
+            .store(in: &playerCancellables)
 
         newPlayer.publisher(for: \.timeControlStatus)
             .receive(on: DispatchQueue.main)
@@ -113,7 +137,21 @@ final class RadioPlayerManager: ObservableObject {
                     self.updateNowPlayingInfo(for: st)
                 }
             }
-            .store(in: &cancellables)
+            .store(in: &playerCancellables)
+
+        NotificationCenter.default.publisher(for: .AVPlayerItemPlaybackStalled, object: item)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self, self.shouldBePlaying else { return }
+                self.statusMessage = "Reconnecting..."
+                self.isBuffering = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                    guard let self = self, self.shouldBePlaying else { return }
+                    self.activateAudioSession()
+                    self.player?.play()
+                }
+            }
+            .store(in: &playerCancellables)
 
         newPlayer.play()
         updateNowPlayingInfo(for: station)
@@ -122,11 +160,13 @@ final class RadioPlayerManager: ObservableObject {
     func togglePlayPause() {
         guard let player = player else { return }
         if isPlaying || isBuffering {
+            shouldBePlaying = false
             player.pause()
             isPlaying = false
             isBuffering = false
             statusMessage = "Paused"
         } else {
+            shouldBePlaying = true
             activateAudioSession()
             isBuffering = true
             statusMessage = "Connecting..."
@@ -165,23 +205,126 @@ final class RadioPlayerManager: ObservableObject {
 
         let work = DispatchWorkItem { [weak self] in
             DispatchQueue.main.async {
+                self?.shouldBePlaying = false
                 self?.player?.pause()
                 self?.isPlaying = false
                 self?.sleepTimerMinutes = 0
                 self?.statusMessage = "Paused (Sleep Timer)"
+                if let st = self?.currentStation {
+                    self?.updateNowPlayingInfo(for: st)
+                }
             }
         }
         sleepWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(minutes * 60), execute: work)
     }
 
-    private func activateAudioSession() {
+    func activateAudioSession() {
+        let session = AVAudioSession.sharedInstance()
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [])
-            try session.setActive(true)
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio, options: [])
+            try session.setActive(true, options: [])
         } catch {
-            print("AVAudioSession error: \(error.localizedDescription)")
+            do {
+                try session.setCategory(.playback, mode: .default, options: [])
+                try session.setActive(true)
+            } catch {
+                print("AVAudioSession error: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func setupSessionObservers() {
+        // Keep audio session & lock-screen metadata alive when app backgrounds / screen locks
+        NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self, self.shouldBePlaying else { return }
+                self.activateAudioSession()
+                if let player = self.player, player.timeControlStatus != .playing {
+                    player.play()
+                }
+                if let st = self.currentStation {
+                    self.updateNowPlayingInfo(for: st)
+                }
+            }
+            .store(in: &sessionCancellables)
+
+        // Handle phone calls, Siri, alarms, and other audio interruptions
+        NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                self?.handleInterruption(notification)
+            }
+            .store(in: &sessionCancellables)
+
+        // Handle audio route changes (e.g., unplugging headphones / Bluetooth disconnect)
+        NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                self?.handleRouteChange(notification)
+            }
+            .store(in: &sessionCancellables)
+
+        // Recover if iOS resets media services
+        NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self else { return }
+                self.activateAudioSession()
+                if self.shouldBePlaying, let st = self.currentStation {
+                    self.currentStation = nil
+                    self.play(st)
+                }
+            }
+            .store(in: &sessionCancellables)
+    }
+
+    private func handleInterruption(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
+            return
+        }
+
+        switch type {
+        case .began:
+            wasPlayingBeforeInterruption = shouldBePlaying
+            player?.pause()
+            isPlaying = false
+            isBuffering = false
+            if let st = currentStation {
+                updateNowPlayingInfo(for: st)
+            }
+        case .ended:
+            let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
+            if wasPlayingBeforeInterruption && (options.contains(.shouldResume) || shouldBePlaying) {
+                activateAudioSession()
+                player?.play()
+                wasPlayingBeforeInterruption = false
+            }
+        @unknown default:
+            break
+        }
+    }
+
+    private func handleRouteChange(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let reasonValue = userInfo[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue) else {
+            return
+        }
+
+        if reason == .oldDeviceUnavailable {
+            shouldBePlaying = false
+            player?.pause()
+            isPlaying = false
+            isBuffering = false
+            statusMessage = "Paused"
+            if let st = currentStation {
+                updateNowPlayingInfo(for: st)
+            }
         }
     }
 
@@ -200,7 +343,7 @@ final class RadioPlayerManager: ObservableObject {
             MPMediaItemPropertyTitle: station.name,
             MPMediaItemPropertyArtist: "\(station.country) · \(station.genre)",
             MPNowPlayingInfoPropertyIsLiveStream: true,
-            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
+            MPNowPlayingInfoPropertyPlaybackRate: (isPlaying || (shouldBePlaying && isBuffering)) ? 1.0 : 0.0
         ]
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
@@ -218,26 +361,60 @@ final class RadioPlayerManager: ObservableObject {
 
     private func setupRemoteCommandCenter() {
         let center = MPRemoteCommandCenter.shared()
+
+        center.playCommand.isEnabled = true
         center.playCommand.addTarget { [weak self] _ in
-            if self?.isPlaying == false { self?.togglePlayPause() }
+            guard let self = self else { return .commandFailed }
+            DispatchQueue.main.async {
+                if !self.isPlaying {
+                    self.shouldBePlaying = true
+                    self.activateAudioSession()
+                    self.player?.play()
+                }
+            }
             return .success
         }
+
+        center.pauseCommand.isEnabled = true
         center.pauseCommand.addTarget { [weak self] _ in
-            if self?.isPlaying == true { self?.togglePlayPause() }
+            guard let self = self else { return .commandFailed }
+            DispatchQueue.main.async {
+                self.shouldBePlaying = false
+                self.player?.pause()
+                self.isPlaying = false
+                self.isBuffering = false
+                self.statusMessage = "Paused"
+                if let st = self.currentStation {
+                    self.updateNowPlayingInfo(for: st)
+                }
+            }
             return .success
         }
+
+        center.togglePlayPauseCommand.isEnabled = true
         center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            self?.togglePlayPause()
+            guard let self = self else { return .commandFailed }
+            DispatchQueue.main.async {
+                self.togglePlayPause()
+            }
             return .success
         }
+
         center.nextTrackCommand.isEnabled = true
         center.nextTrackCommand.addTarget { [weak self] _ in
-            self?.skipStation(by: 1)
+            guard let self = self else { return .commandFailed }
+            DispatchQueue.main.async {
+                self.skipStation(by: 1)
+            }
             return .success
         }
+
         center.previousTrackCommand.isEnabled = true
         center.previousTrackCommand.addTarget { [weak self] _ in
-            self?.skipStation(by: -1)
+            guard let self = self else { return .commandFailed }
+            DispatchQueue.main.async {
+                self.skipStation(by: -1)
+            }
             return .success
         }
     }
