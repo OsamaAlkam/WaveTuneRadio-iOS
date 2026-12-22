@@ -9,6 +9,9 @@ struct CarModeView: View {
     @State private var selectedRegion: String = "ALL"
 
     private var activeList: [RadioStation] {
+        if selectedRegion == "FAVORITES" {
+            return StationCatalog.all.filter { player.isFavorite($0) }
+        }
         let base = StationCatalog.all.filter { $0.exclusive }
         if selectedRegion == "ALL" {
             return StationCatalog.all
@@ -43,13 +46,14 @@ struct CarModeView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
 
-                // Quick Region Switcher (Jordan / US / Turkey)
-                HStack(spacing: 12) {
+                // Quick Switcher (Favorites / Jordan / US / Turkey)
+                HStack(spacing: 10) {
+                    regionButton(code: "FAVORITES", flag: "❤️", title: isArabic ? "المفضلة" : "Favs")
                     regionButton(code: "Jordan", flag: "🇯🇴", title: isArabic ? "الأردن" : "Jordan")
                     regionButton(code: "United States", flag: "🇺🇸", title: isArabic ? "أمريكا" : "US")
                     regionButton(code: "Turkey", flag: "🇹🇷", title: isArabic ? "تركيا" : "Turkey")
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
 
                 Spacer()
 
