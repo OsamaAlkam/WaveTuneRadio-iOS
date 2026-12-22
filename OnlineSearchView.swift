@@ -9,8 +9,38 @@ struct OnlineSearchView: View {
     var onOpenHelp: () -> Void
     var onOpenWebcam: (RadioStation) -> Void
 
-    private let suggestions = [
-        "Quran", "Arabic", "Jordan", "Turkish", "Jazz", "News", "BBC", "Rock"
+    private let quickSearches: [(label: String, query: String)] = [
+        ("Quran", "Quran"),
+        ("Arabic", "Arabic"),
+        ("Jordan", "Jordan"),
+        ("Turkish", "Turkish"),
+        ("News", "News"),
+        ("Sports", "Sports"),
+        ("Talk", "Talk"),
+        ("BBC", "BBC")
+    ]
+
+    private let genres: [(label: String, query: String)] = [
+        ("Pop", "pop"),
+        ("Country", "country"),
+        ("Rock", "rock"),
+        ("Jazz", "jazz"),
+        ("Classical", "classical"),
+        ("Hip Hop", "hiphop"),
+        ("R&B", "rnb"),
+        ("Chill", "chill"),
+        ("Dance", "dance"),
+        ("Electronic", "electronic"),
+        ("Oldies", "oldies"),
+        ("80s", "80s"),
+        ("90s", "90s"),
+        ("Blues", "blues"),
+        ("Reggae", "reggae"),
+        ("Folk", "folk"),
+        ("Ambient", "ambient"),
+        ("Latin", "latin"),
+        ("Acoustic", "acoustic"),
+        ("Top 40", "top 40")
     ]
 
     var body: some View {
@@ -146,22 +176,14 @@ struct OnlineSearchView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
 
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
-                        ForEach(suggestions, id: \.self) { term in
-                            Button {
-                                query = term
-                                scope = .all
-                                runSearch()
-                            } label: {
-                                Text(term)
-                                    .font(.subheadline.weight(.medium))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .foregroundStyle(.primary)
-                            }
-                        }
-                    }
+                    suggestionGrid(items: quickSearches)
+
+                    Text("Genres")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 6)
+
+                    suggestionGrid(items: genres)
                 }
                 .padding()
                 .padding(.bottom, player.currentStation != nil ? 76 : 16)
@@ -249,6 +271,25 @@ struct OnlineSearchView: View {
         .contentShape(Rectangle())
         .onTapGesture {
             player.play(station, in: searchService.results)
+        }
+    }
+
+    private func suggestionGrid(items: [(label: String, query: String)]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+            ForEach(items, id: \.label) { item in
+                Button {
+                    query = item.query
+                    scope = .all
+                    runSearch()
+                } label: {
+                    Text(item.label)
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .foregroundStyle(.primary)
+                }
+            }
         }
     }
 
