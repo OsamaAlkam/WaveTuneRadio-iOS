@@ -190,19 +190,32 @@ struct OnlineSearchView: View {
                 description: Text(isArabic ? "جرّب كلمة بحث أخرى أو غيّر نوع البحث." : "Try a different keyword or switch the search filter.")
             )
         } else {
-            List {
-                Section {
-                    ForEach(searchService.results) { station in
-                        searchResultRow(station)
-                    }
-                } header: {
+            ScrollView {
+                VStack(alignment: isArabic ? .trailing : .leading, spacing: 8) {
                     Text(isArabic ? "\(searchService.results.count) محطة" : "\(searchService.results.count) stations found")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, alignment: isArabic ? .trailing : .leading)
+
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(searchService.results.enumerated()), id: \.element.id) { index, station in
+                            searchResultRow(station)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                            if index < searchService.results.count - 1 {
+                                Divider()
+                                    .padding(.horizontal, 14)
+                            }
+                        }
+                    }
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, player.currentStation != nil ? 90 : 20)
             }
-            .listStyle(.insetGrouped)
-            .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: player.currentStation != nil ? 76 : 0)
-            }
+            .background(Color(.systemGroupedBackground))
         }
     }
 

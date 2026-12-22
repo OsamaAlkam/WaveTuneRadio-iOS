@@ -112,13 +112,24 @@ struct ContentView: View {
                                 description: Text(isArabic ? "اضغط على القلب لحفظ أي محطة." : "Tap the heart on any station to save it.")
                             )
                         } else {
-                            List(favoriteStations) { station in
-                                stationRow(station, in: favoriteStations)
+                            ScrollView {
+                                LazyVStack(spacing: 0) {
+                                    ForEach(Array(favoriteStations.enumerated()), id: \.element.id) { index, station in
+                                        stationRow(station, in: favoriteStations)
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 10)
+                                        if index < favoriteStations.count - 1 {
+                                            Divider()
+                                                .padding(.horizontal, 14)
+                                        }
+                                    }
+                                }
+                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .padding(.horizontal, 16)
+                                .padding(.top, 8)
+                                .padding(.bottom, player.currentStation != nil ? 90 : 20)
                             }
-                            .listStyle(.insetGrouped)
-                            .safeAreaInset(edge: .bottom) {
-                                Color.clear.frame(height: player.currentStation != nil ? 76 : 0)
-                            }
+                            .background(Color(.systemGroupedBackground))
                         }
                     }
                     .navigationTitle(isArabic ? "المفضلة" : "Favorites")
@@ -216,13 +227,30 @@ struct ContentView: View {
                 .padding(.vertical, 10)
             }
 
-            List {
-                ForEach(stations) { station in
-                    stationRow(station, in: stations)
-                }
+            ScrollView {
+                VStack(spacing: 14) {
+                    if !stations.isEmpty {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(stations.enumerated()), id: \.element.id) { index, station in
+                                stationRow(station, in: stations)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                if index < stations.count - 1 {
+                                    Divider()
+                                        .padding(.horizontal, 14)
+                                }
+                            }
+                        }
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    } else {
+                        Text(isArabic ? "لا توجد محطات مطابقة." : "No matching stations found.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 32)
+                    }
 
-                if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Section {
+                    if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Button {
                             onlineQuery = searchText
                             onlineScope = .all
@@ -233,28 +261,30 @@ struct ContentView: View {
                                 Image(systemName: "magnifyingglass.circle.fill")
                                     .font(.title3)
                                     .foregroundStyle(Color.accentColor)
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: isArabic ? .trailing : .leading, spacing: 2) {
                                     Text(isArabic ? "ابحث عبر الإنترنت عن \"\(searchText)\"" : "Search online for \"\(searchText)\"")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.primary)
+                                        .multilineTextAlignment(isArabic ? .trailing : .leading)
                                     Text(isArabic ? "استكشف آلاف المحطات العالمية" : "Find more stations from the internet")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.forward")
+                                Image(systemName: "chevron.right")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
                             }
-                            .padding(.vertical, 4)
+                            .padding(14)
+                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, player.currentStation != nil ? 90 : 20)
             }
-            .listStyle(.insetGrouped)
-            .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: player.currentStation != nil ? 76 : 0)
-            }
+            .background(Color(.systemGroupedBackground))
         }
     }
 
@@ -392,71 +422,92 @@ struct HelpAndCreditsSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("English · Help") {
-                    Text("• Exclusive Lists: Tune in to curated stations from Jordan 🇯🇴, United States 🇺🇸, and Turkey 🇹🇷.")
-                    Text("• Browse: Switch tabs to explore by Country, Language, or your saved Favorites.")
-                    Text("• Online Search: Use the Search tab to find thousands of live stations from the internet by name, country, language, or genre, and save them to Favorites & CarPlay.")
-                    Text("• Background Audio: Keeps playing when you lock your iPhone, with Lock Screen controls and Sleep Timer.")
-                }
-
-                Section("English · Credits") {
-                    Text("Created & curated for Osama Alkam.\nWaveTune Radio Osa for iPhone.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("العربية · المساعدة") {
-                    Text("• القائمة الحصرية: استمع لمحطات مختارة من الأردن 🇯🇴 والولايات المتحدة 🇺🇸 وتركيا 🇹🇷.")
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
-                    Text("• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.")
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
-                    Text("• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة وCarPlay.")
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
-                    Text("• التشغيل في الخلفية: يستمر البث عند قفل شاشة الآيفون مع التحكم من شاشة القفل ومؤقت النوم.")
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
-                }
-
-                Section("العربية · الحقوق والاعتمادات") {
-                    Text("تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).\nتطبيق راديو ويف تيون Osa للآيفون.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
-                }
-
-                Section("Background Audio Status") {
-                    HStack {
-                        Text("UIBackgroundModes: audio")
-                        Spacer()
-                        Text(player.backgroundAudioModeEnabled ? "Enabled ✅" : "MISSING ❌")
-                            .foregroundStyle(player.backgroundAudioModeEnabled ? .green : .red)
-                            .fontWeight(.semibold)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    helpCard(title: "English · Help", isRTL: false) {
+                        Text("• Exclusive Lists: Tune in to curated stations from Jordan 🇯🇴, United States 🇺🇸, and Turkey 🇹🇷.")
+                        Divider()
+                        Text("• Browse: Switch tabs to explore by Country, Language, or your saved Favorites.")
+                        Divider()
+                        Text("• Online Search: Use the Search tab to find thousands of live stations from the internet by name, country, language, or genre, and save them to Favorites & CarPlay.")
+                        Divider()
+                        Text("• Background Audio: Keeps playing when you lock your iPhone, with Lock Screen controls and Sleep Timer.")
                     }
-                    HStack {
-                        Text("Audio Category")
-                        Spacer()
-                        Text(player.currentAudioCategory)
-                            .font(.caption)
+
+                    helpCard(title: "English · Credits", isRTL: false) {
+                        Text("Created & curated for Osama Alkam.\nWaveTune Radio Osa for iPhone.")
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    if let error = player.audioDiagnosticMessage {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.red)
+
+                    helpCard(title: "العربية · المساعدة", isRTL: true) {
+                        Text("• القائمة الحصرية: استمع لمحطات مختارة من الأردن 🇯🇴 والولايات المتحدة 🇺🇸 وتركيا 🇹🇷.")
+                        Divider()
+                        Text("• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.")
+                        Divider()
+                        Text("• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة وCarPlay.")
+                        Divider()
+                        Text("• التشغيل في الخلفية: يستمر البث عند قفل شاشة الآيفون مع التحكم من شاشة القفل ومؤقت النوم.")
+                    }
+
+                    helpCard(title: "العربية · الحقوق والاعتمادات", isRTL: true) {
+                        Text("تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).\nتطبيق راديو ويف تيون Osa للآيفون.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    helpCard(title: "Background Audio Status", isRTL: false) {
+                        HStack {
+                            Text("UIBackgroundModes: audio")
+                            Spacer()
+                            Text(player.backgroundAudioModeEnabled ? "Enabled ✅" : "MISSING ❌")
+                                .foregroundStyle(player.backgroundAudioModeEnabled ? .green : .red)
+                                .fontWeight(.semibold)
+                        }
+                        Divider()
+                        HStack {
+                            Text("Audio Category")
+                            Spacer()
+                            Text(player.currentAudioCategory)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let error = player.audioDiagnosticMessage {
+                            Divider()
+                            Text(error)
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
+                .padding(16)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Help & Credits")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
             }
+        }
+    }
+
+    private func helpCard<Content: View>(title: String, isRTL: Bool, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: isRTL ? .trailing : .leading, spacing: 6) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
+
+            VStack(alignment: isRTL ? .trailing : .leading, spacing: 10) {
+                content()
+            }
+            .font(.subheadline)
+            .multilineTextAlignment(isRTL ? .trailing : .leading)
+            .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 }
