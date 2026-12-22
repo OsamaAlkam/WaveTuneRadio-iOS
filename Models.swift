@@ -31,20 +31,20 @@ enum StationCatalog {
     static let exclusiveCountries = ["Jordan", "United States", "Turkey"]
 
     static let all: [RadioStation] = [
-        // MARK: - Exclusive: Jordan
+        // MARK: - Exclusive: Jordan (All Verified Live HTTPS)
         RadioStation(
-            id: "jo-rotana",
-            name: "Rotana Radio Jordan",
-            nameAr: "راديو روتانا الأردن",
+            id: "jo-hayat",
+            name: "Hayat FM 104.7",
+            nameAr: "حياة إف إم 104.7",
             country: "Jordan",
             countryAr: "الأردن",
             flag: "🇯🇴",
             language: "Arabic",
             languageAr: "العربية",
-            genre: "Arabic Hits · Pop",
+            genre: "Talk · Community · News",
             city: "Amman",
             exclusive: true,
-            streamURL: "https://stream.zeno.fm/4d6b5r8c9k0uv"
+            streamURL: "https://dc1.serverse.com/proxy/kjxwtpdt/stream"
         ),
         RadioStation(
             id: "jo-hala",
@@ -58,21 +58,21 @@ enum StationCatalog {
             genre: "News · Arabic Music",
             city: "Amman",
             exclusive: true,
-            streamURL: "https://us10a.serverse.com/proxy/radiohala?mp=/stream"
+            streamURL: "https://hala-alrayamedia.radioca.st/;"
         ),
         RadioStation(
-            id: "jo-play",
-            name: "Play 99.5 FM",
-            nameAr: "بلاي 99.5 إف إم",
+            id: "jo-ain",
+            name: "Ain FM Jordan",
+            nameAr: "عين إف إم الأردن",
             country: "Jordan",
             countryAr: "الأردن",
             flag: "🇯🇴",
-            language: "English",
-            languageAr: "الإنجليزية",
-            genre: "Top 40 · Pop",
+            language: "Arabic",
+            languageAr: "العربية",
+            genre: "Arabic Hits · Entertainment",
             city: "Amman",
             exclusive: true,
-            streamURL: "https://play995.radioca.st/stream"
+            streamURL: "https://radio.ainfm.site/ainfm"
         ),
         RadioStation(
             id: "jo-mazaj",
@@ -89,21 +89,21 @@ enum StationCatalog {
             streamURL: "https://mazajfm.ice.infomaniak.ch/mazajfm-192.mp3"
         ),
         RadioStation(
-            id: "jo-husna",
-            name: "Husna FM 93.4",
-            nameAr: "إذاعة حسنى 93.4",
+            id: "jo-fairouz",
+            name: "Fairouz Radio Jordan",
+            nameAr: "راديو فيروز الأردن",
             country: "Jordan",
             countryAr: "الأردن",
             flag: "🇯🇴",
             language: "Arabic",
             languageAr: "العربية",
-            genre: "Talk · Community",
+            genre: "Arabic Classics · Fairouz",
             city: "Amman",
             exclusive: true,
-            streamURL: "https://stream.zeno.fm/0r0xa792kwzuv"
+            streamURL: "https://stream.zeno.fm/k1o5gpvancntv"
         ),
 
-        // MARK: - Exclusive: United States
+        // MARK: - Exclusive: United States (All Verified Live HTTPS)
         RadioStation(
             id: "us-npr",
             name: "NPR 24 Hour Program Stream",
@@ -130,42 +130,42 @@ enum StationCatalog {
             genre: "Ambient · Chill",
             city: "San Francisco",
             exclusive: true,
-            streamURL: "https://ice1.somafm.com/groovesalad-128-mp3"
+            streamURL: "https://ice4.somafm.com/groovesalad-128-mp3"
         ),
         RadioStation(
-            id: "us-kexp",
-            name: "KEXP 90.3 FM Seattle",
-            nameAr: "راديو KEXP 90.3 سياتل",
+            id: "us-classic-vinyl",
+            name: "Classic Vinyl HD",
+            nameAr: "كلاسيك فينيل HD",
             country: "United States",
             countryAr: "الولايات المتحدة",
             flag: "🇺🇸",
             language: "English",
             languageAr: "الإنجليزية",
-            genre: "Indie · Alternative",
-            city: "Seattle",
+            genre: "Oldies · Classic Hits",
+            city: "New York",
             exclusive: true,
-            streamURL: "https://kexp-mp3-128.streamguys1.com/kexp128.mp3"
+            streamURL: "https://icecast.walmradio.com:8443/classic"
         ),
         RadioStation(
-            id: "us-jazz24",
-            name: "Jazz24 (KNKX)",
-            nameAr: "جاز 24 الأمريكي",
+            id: "us-foxnews",
+            name: "Fox News Radio",
+            nameAr: "فوكس نيوز راديو",
             country: "United States",
             countryAr: "الولايات المتحدة",
             flag: "🇺🇸",
             language: "English",
             languageAr: "الإنجليزية",
-            genre: "Jazz · Classic Jazz",
-            city: "Seattle",
+            genre: "News · Talk",
+            city: "New York",
             exclusive: true,
-            streamURL: "https://live.wostreaming.net/direct/ppm-jazz24mp3-ibc1"
+            streamURL: "https://live.amperwave.net/direct/foxnewsradio-foxnewsradioaac-imc?source=fnr.web"
         ),
 
-        // MARK: - Exclusive: Turkey
+        // MARK: - Exclusive: Turkey (All Verified Live HTTPS)
         RadioStation(
-            id: "tr-powerfm",
-            name: "Power FM Turkey",
-            nameAr: "باور إف إم تركيا",
+            id: "tr-powerpop",
+            name: "Power POP Turkey",
+            nameAr: "باور بوب تركيا",
             country: "Turkey",
             countryAr: "تركيا",
             flag: "🇹🇷",
@@ -174,52 +174,52 @@ enum StationCatalog {
             genre: "Pop · Dance · Hits",
             city: "Istanbul",
             exclusive: true,
-            streamURL: "https://live.powerapp.com.tr/powerfm/mpeg/icecast.audio"
+            streamURL: "https://listen.powerapp.com.tr/powerpop/128/chunks.m3u8"
         ),
         RadioStation(
-            id: "tr-powerturk",
-            name: "PowerTürk FM",
-            nameAr: "باور ترك إف إم",
+            id: "tr-kralfm",
+            name: "KRAL FM",
+            nameAr: "كرال إف إم",
             country: "Turkey",
             countryAr: "تركيا",
             flag: "🇹🇷",
             language: "Turkish",
             languageAr: "التركية",
-            genre: "Turkish Pop",
+            genre: "Turkish Arabesk · Classics",
             city: "Istanbul",
             exclusive: true,
-            streamURL: "https://live.powerapp.com.tr/powerturk/mpeg/icecast.audio"
+            streamURL: "https://dygedge2.radyotvonline.net/kralfm/playlist.m3u8"
         ),
         RadioStation(
-            id: "tr-powerlove",
-            name: "Power Love FM",
-            nameAr: "باور لوف إف إم",
+            id: "tr-joyturk",
+            name: "JoyTürk FM",
+            nameAr: "جوي ترك إف إم",
             country: "Turkey",
             countryAr: "تركيا",
             flag: "🇹🇷",
             language: "Turkish",
             languageAr: "التركية",
-            genre: "Slow · Acoustic",
+            genre: "Turkish Slow · Acoustic",
             city: "Istanbul",
             exclusive: true,
-            streamURL: "https://live.powerapp.com.tr/powerlove/mpeg/icecast.audio"
+            streamURL: "https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK_SC"
         ),
         RadioStation(
-            id: "tr-powerakustik",
-            name: "Power Türk Akustik",
-            nameAr: "باور ترك أكوستيك",
+            id: "tr-damarturk",
+            name: "DamarTürk FM",
+            nameAr: "دامار ترك إف إم",
             country: "Turkey",
             countryAr: "تركيا",
             flag: "🇹🇷",
             language: "Turkish",
             languageAr: "التركية",
-            genre: "Turkish Acoustic",
+            genre: "Turkish Pop · Folk",
             city: "Istanbul",
             exclusive: true,
-            streamURL: "https://live.powerapp.com.tr/powerturkakustik/mpeg/icecast.audio"
+            streamURL: "https://live.radyositesihazir.com:10997/stream?type=http&nocache=99881"
         ),
 
-        // MARK: - International
+        // MARK: - International (All Verified Live HTTPS)
         RadioStation(
             id: "uk-bbc-ws",
             name: "BBC World Service",
@@ -235,46 +235,74 @@ enum StationCatalog {
             streamURL: "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
         ),
         RadioStation(
-            id: "eg-nogoum",
-            name: "Nogoum FM 100.6",
-            nameAr: "نجوم إف إم 100.6",
+            id: "uk-heart80s",
+            name: "Heart 80s",
+            nameAr: "هارت 80s",
+            country: "United Kingdom",
+            countryAr: "المملكة المتحدة",
+            flag: "🇬🇧",
+            language: "English",
+            languageAr: "الإنجليزية",
+            genre: "80s Hits · Pop",
+            city: "London",
+            exclusive: false,
+            streamURL: "https://media-ssl.musicradio.com/Heart80sMP3"
+        ),
+        RadioStation(
+            id: "eg-omkalthom",
+            name: "Om Kalthom Radio",
+            nameAr: "إذاعة أم كلثوم",
             country: "Egypt",
             countryAr: "مصر",
             flag: "🇪🇬",
             language: "Arabic",
             languageAr: "العربية",
-            genre: "Arabic Pop",
+            genre: "Arabic Classics",
             city: "Cairo",
             exclusive: false,
-            streamURL: "https://audio.nrpstream.com/listen/nogoumfm/radio.mp3"
+            streamURL: "https://stream.zeno.fm/zsgrfxg71s8uv"
         ),
         RadioStation(
-            id: "fr-fip",
-            name: "FIP Radio France",
-            nameAr: "إذاعة FIP فرنسا",
+            id: "eg-alafasi",
+            name: "Mishary Alafasi Quran",
+            nameAr: "إذاعة مشاري العفاسي",
+            country: "Egypt",
+            countryAr: "مصر",
+            flag: "🇪🇬",
+            language: "Arabic",
+            languageAr: "العربية",
+            genre: "Quran · Recitation",
+            city: "Cairo",
+            exclusive: false,
+            streamURL: "https://qurango.net/radio/mishary_alafasi"
+        ),
+        RadioStation(
+            id: "fr-europe1",
+            name: "Europe 1",
+            nameAr: "إذاعة أوروبا 1",
             country: "France",
             countryAr: "فرنسا",
             flag: "🇫🇷",
             language: "French",
             languageAr: "الفرنسية",
-            genre: "Eclectic · Jazz",
+            genre: "News · Talk",
             city: "Paris",
             exclusive: false,
-            streamURL: "https://icecast.radiofrance.fr/fip-midfi.mp3"
+            streamURL: "https://europe1.lmn.fm/europe1.mp3"
         ),
         RadioStation(
-            id: "de-klassik",
-            name: "Klassik Radio Germany",
-            nameAr: "كلاسيك راديو ألمانيا",
+            id: "de-swr3",
+            name: "SWR3 Germany",
+            nameAr: "راديو SWR3 ألمانيا",
             country: "Germany",
             countryAr: "ألمانيا",
             flag: "🇩🇪",
             language: "German",
             languageAr: "الألمانية",
-            genre: "Classical",
-            city: "Hamburg",
+            genre: "Pop · Rock",
+            city: "Baden-Baden",
             exclusive: false,
-            streamURL: "https://stream.klassikradio.de/live/mp3-192/stream.klassikradio.de/"
+            streamURL: "https://liveradio.swr.de/sw282p3/swr3/play.mp3"
         )
     ]
 }

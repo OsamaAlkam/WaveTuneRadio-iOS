@@ -1,15 +1,18 @@
 import Foundation
 import AVFoundation
 import MediaPlayer
+import Combine
 
 final class RadioPlayerManager: ObservableObject {
     @Published var currentStation: RadioStation?
     @Published var isPlaying: Bool = false
+    @Published var isBuffering: Bool = false
     @Published var statusMessage: String = ""
     @Published var favoriteIDs: Set<String> = []
     @Published var sleepTimerMinutes: Int = 0
 
     private var player: AVPlayer?
+    private var cancellables = Set<AnyCancellable>()
     private var sleepWorkItem: DispatchWorkItem?
     private let favoritesKey = "wavetune_ios_favorites"
 
@@ -29,27 +32,85 @@ final class RadioPlayerManager: ObservableObject {
             return
         }
 
+        activateAudioSession()
+
+        cancellables.removeAll()
+        player?.pause()
+
         currentStation = station
+        isBuffering = true
+        isPlaying = false
         statusMessage = "Connecting..."
 
-        let item = AVPlayerItem(url: url)
-        player = AVPlayer(playerItem: item)
-        player?.play()
-        isPlaying = true
-        statusMessage = "LIVE"
+        let asset = AVURLAsset(url: url, options: [
+            "AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": "WaveTuneRadio/1.0"]
+        ])
+        let item = AVPlayerItem(asset: asset)
+        let newPlayer = AVPlayer(playerItem: item)
+        newPlayer.automaticallyWaitsToMinimizeStalling = true
+        self.player = newPlayer
+
+        item.publisher(for: \.status)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status in
+                guard let self = self else { return }
+                switch status {
+                case .readyToPlay:
+                    self.isBuffering = false
+                    self.statusMessage = "LIVE"
+                case .failed:
+                    self.isBuffering = false
+                    self.isPlaying = false
+                    self.statusMessage = item.error?.localizedDescription ?? "Stream unavailable"
+                default:
+                    break
+                }
+            }
+            .store(in: &cancellables)
+
+        newPlayer.publisher(for: \.timeControlStatus)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] controlStatus in
+                guard let self = self else { return }
+                switch controlStatus {
+                case .playing:
+                    self.isPlaying = true
+                    self.isBuffering = false
+                    self.statusMessage = "LIVE"
+                case .waitingToPlayAtSpecifiedRate:
+                    self.isBuffering = true
+                    self.statusMessage = "Connecting..."
+                case .paused:
+                    self.isPlaying = false
+                    self.isBuffering = false
+                    if self.statusMessage == "LIVE" || self.statusMessage == "Connecting..." {
+                        self.statusMessage = "Paused"
+                    }
+                @unknown default:
+                    break
+                }
+                if let st = self.currentStation {
+                    self.updateNowPlayingInfo(for: st)
+                }
+            }
+            .store(in: &cancellables)
+
+        newPlayer.play()
         updateNowPlayingInfo(for: station)
     }
 
     func togglePlayPause() {
         guard let player = player else { return }
-        if isPlaying {
+        if isPlaying || isBuffering {
             player.pause()
             isPlaying = false
+            isBuffering = false
             statusMessage = "Paused"
         } else {
+            activateAudioSession()
+            isBuffering = true
+            statusMessage = "Connecting..."
             player.play()
-            isPlaying = true
-            statusMessage = "LIVE"
         }
         if let station = currentStation {
             updateNowPlayingInfo(for: station)
@@ -86,6 +147,16 @@ final class RadioPlayerManager: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(minutes * 60), execute: work)
     }
 
+    private func activateAudioSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setActive(true)
+        } catch {
+            print("AVAudioSession error: \(error.localizedDescription)")
+        }
+    }
+
     private func loadFavorites() {
         if let saved = UserDefaults.standard.stringArray(forKey: favoritesKey) {
             favoriteIDs = Set(saved)
@@ -93,7 +164,7 @@ final class RadioPlayerManager: ObservableObject {
     }
 
     private func updateNowPlayingInfo(for station: RadioStation) {
-        var info: [String: Any] = [
+        let info: [String: Any] = [
             MPMediaItemPropertyTitle: station.name,
             MPMediaItemPropertyArtist: "\(station.country) · \(station.genre)",
             MPNowPlayingInfoPropertyIsLiveStream: true,
