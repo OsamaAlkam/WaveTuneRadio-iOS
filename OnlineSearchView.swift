@@ -7,6 +7,7 @@ struct OnlineSearchView: View {
     @Binding var scope: RadioSearchScope
     var onOpenCarMode: () -> Void
     var onOpenHelp: () -> Void
+    var onOpenWebcam: (RadioStation) -> Void
 
     private let suggestions = [
         "Quran", "Arabic", "Jordan", "Turkish", "Jazz", "News", "BBC", "Rock"
@@ -221,6 +222,17 @@ struct OnlineSearchView: View {
             }
 
             Spacer()
+
+            if station.hasWebcam {
+                Button {
+                    onOpenWebcam(station)
+                } label: {
+                    Image(systemName: station.isDirectVideoWebcam ? "video.fill" : "video")
+                        .foregroundStyle(Color.accentColor)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(station.isDirectVideoWebcam ? "Watch Live Camera" : "Open Studio Page")
+            }
 
             Button {
                 player.toggleFavorite(station)

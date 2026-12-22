@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var selectedLanguage = "ALL"
     @State private var showHelpSheet = false
     @State private var showCarMode = false
+    @State private var webcamStation: RadioStation?
 
     private var countries: [String] {
         Array(Set(StationCatalog.all.map { $0.country })).sorted()
@@ -144,7 +145,8 @@ struct ContentView: View {
                         query: $onlineQuery,
                         scope: $onlineScope,
                         onOpenCarMode: { showCarMode = true },
-                        onOpenHelp: { showHelpSheet = true }
+                        onOpenHelp: { showHelpSheet = true },
+                        onOpenWebcam: { station in webcamStation = station }
                     )
                     .tabItem {
                         Label("Search", systemImage: "magnifyingglass")
@@ -154,6 +156,9 @@ struct ContentView: View {
                 .environment(\.layoutDirection, .leftToRight)
                 .sheet(isPresented: $showHelpSheet) {
                     HelpAndCreditsSheet()
+                }
+                .sheet(item: $webcamStation) { station in
+                    StudioCamSheet(station: station)
                 }
                 .fullScreenCover(isPresented: $showCarMode) {
                     CarModeView()
@@ -299,6 +304,17 @@ struct ContentView: View {
 
             Spacer()
 
+            if station.hasWebcam {
+                Button {
+                    webcamStation = station
+                } label: {
+                    Image(systemName: station.isDirectVideoWebcam ? "video.fill" : "video")
+                        .foregroundStyle(Color.accentColor)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(station.isDirectVideoWebcam ? "Watch Live Camera" : "Open Studio Page")
+            }
+
             Button {
                 player.toggleFavorite(station)
             } label: {
@@ -332,6 +348,16 @@ struct ContentView: View {
             }
 
             Spacer()
+
+            if station.hasWebcam {
+                Button {
+                    webcamStation = station
+                } label: {
+                    Image(systemName: station.isDirectVideoWebcam ? "video.fill" : "video")
+                        .foregroundStyle(Color.accentColor)
+                }
+                .accessibilityLabel("Watch Live Camera")
+            }
 
             Menu {
                 Button("Timer Off") { player.setSleepTimer(minutes: 0) }
@@ -406,6 +432,8 @@ struct HelpAndCreditsSheet: View {
                         Divider()
                         Text("• Online Search: Use the Search tab to find thousands of live stations from the internet by name, country, language, or genre, and save them to Favorites & CarPlay.")
                         Divider()
+                        Text("• Live Web Camera: Stations with a live video/studio cam show a camera icon. Tap it to watch in the Studio Cam view (disabled in Car Mode & CarPlay for safety).")
+                        Divider()
                         Text("• Background Audio: Keeps playing when you lock your iPhone, with Lock Screen controls and Sleep Timer.")
                     }
 
@@ -421,6 +449,8 @@ struct HelpAndCreditsSheet: View {
                         Text("• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.")
                         Divider()
                         Text("• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة وCarPlay.")
+                        Divider()
+                        Text("• كاميرا الاستوديو المباشرة: المحطات التي يتوفر لها بث مرئي أو صفحة استوديو مباشرة يظهر بجانبها رمز الكاميرا للمشاهدة مباشرة (غير مفعّلة في وضع القيادة وCarPlay للسلامة).")
                         Divider()
                         Text("• التشغيل في الخلفية: يستمر البث عند قفل شاشة الآيفون مع التحكم من شاشة القفل ومؤقت النوم.")
                     }

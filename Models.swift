@@ -13,6 +13,49 @@ struct RadioStation: Identifiable, Codable, Equatable, Hashable {
     let city: String
     let exclusive: Bool
     let streamURL: String
+    let webcamURL: String?
+
+    init(
+        id: String,
+        name: String,
+        nameAr: String,
+        country: String,
+        countryAr: String,
+        flag: String,
+        language: String,
+        languageAr: String,
+        genre: String,
+        city: String,
+        exclusive: Bool,
+        streamURL: String,
+        webcamURL: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.nameAr = nameAr
+        self.country = country
+        self.countryAr = countryAr
+        self.flag = flag
+        self.language = language
+        self.languageAr = languageAr
+        self.genre = genre
+        self.city = city
+        self.exclusive = exclusive
+        self.streamURL = streamURL
+        self.webcamURL = webcamURL
+    }
+
+    var hasWebcam: Bool {
+        guard let url = webcamURL?.trimmingCharacters(in: .whitespacesAndNewlines), !url.isEmpty else {
+            return false
+        }
+        return URL(string: url) != nil
+    }
+
+    var isDirectVideoWebcam: Bool {
+        guard let url = webcamURL?.lowercased() else { return false }
+        return url.contains(".m3u8") || url.contains(".mp4") || url.contains(".mov")
+    }
 
     func displayName(isArabic: Bool) -> String {
         isArabic ? nameAr : name
@@ -44,7 +87,8 @@ enum StationCatalog {
             genre: "Civil · Hashemite",
             city: "Amman",
             exclusive: true,
-            streamURL: "https://dc1.serverse.com/proxy/kjxwtpdt/stream"
+            streamURL: "https://dc1.serverse.com/proxy/kjxwtpdt/stream",
+            webcamURL: "https://hayat.fm/"
         ),
         RadioStation(
             id: "jo-2",
@@ -58,7 +102,8 @@ enum StationCatalog {
             genre: "News · Pop",
             city: "Amman",
             exclusive: true,
-            streamURL: "https://hala-alrayamedia.radioca.st/;"
+            streamURL: "https://hala-alrayamedia.radioca.st/;",
+            webcamURL: "https://www.hala.jo/"
         ),
         RadioStation(
             id: "jo-3",
@@ -313,6 +358,21 @@ enum StationCatalog {
             exclusive: true,
             streamURL: "https://tunein.cdnstream1.com/3511_96.mp3"
         ),
+        RadioStation(
+            id: "us-11",
+            name: "CBS News Live",
+            nameAr: "CBS News Live",
+            country: "United States",
+            countryAr: "الولايات المتحدة",
+            flag: "🇺🇸",
+            language: "English",
+            languageAr: "الإنجليزية",
+            genre: "Live News · Cam",
+            city: "New York",
+            exclusive: true,
+            streamURL: "https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8",
+            webcamURL: "https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8"
+        ),
         // MARK: - Turkey
         RadioStation(
             id: "tr-1",
@@ -435,10 +495,11 @@ enum StationCatalog {
             flag: "🇹🇷",
             language: "Turkish",
             languageAr: "التركية",
-            genre: "Live Radio",
+            genre: "Folk · Live Cam",
             city: "Istanbul",
             exclusive: true,
-            streamURL: "https://rd-trtturku.medya.trt.com.tr/master_128.m3u8"
+            streamURL: "https://rd-trtturku.medya.trt.com.tr/master_128.m3u8",
+            webcamURL: "https://tv-trtturk.medya.trt.com.tr/master.m3u8"
         ),
         RadioStation(
             id: "tr-10",
@@ -449,10 +510,26 @@ enum StationCatalog {
             flag: "🇹🇷",
             language: "English",
             languageAr: "الإنجليزية",
-            genre: "Hits · Pop",
+            genre: "Hits · Pop · Cam",
             city: "Istanbul",
             exclusive: true,
-            streamURL: "https://live.powerapp.com.tr/powerfmadver/mpeg/icecast.audio"
+            streamURL: "https://live.powerapp.com.tr/powerfmadver/mpeg/icecast.audio",
+            webcamURL: "https://livetv.powerapp.com.tr/powerTV/powerhd.smil/playlist.m3u8"
+        ),
+        RadioStation(
+            id: "tr-11",
+            name: "TRT World Live",
+            nameAr: "TRT World Live",
+            country: "Turkey",
+            countryAr: "تركيا",
+            flag: "🇹🇷",
+            language: "English",
+            languageAr: "الإنجليزية",
+            genre: "Live News · Cam",
+            city: "Istanbul",
+            exclusive: true,
+            streamURL: "https://tv-trtworld.medya.trt.com.tr/master.m3u8",
+            webcamURL: "https://tv-trtworld.medya.trt.com.tr/master.m3u8"
         ),
         // MARK: - UAE
         RadioStation(
@@ -521,10 +598,11 @@ enum StationCatalog {
             flag: "🇸🇦",
             language: "Arabic",
             languageAr: "العربية",
-            genre: "News",
+            genre: "News · Live Cam",
             city: "Riyadh",
             exclusive: false,
-            streamURL: "https://fm.alarabiya.net/fm/myStream/playlist.m3u8"
+            streamURL: "https://fm.alarabiya.net/fm/myStream/playlist.m3u8",
+            webcamURL: "https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8"
         ),
         RadioStation(
             id: "sa-2",
@@ -681,6 +759,21 @@ enum StationCatalog {
             city: "London",
             exclusive: false,
             streamURL: "https://radio.talksport.com/stream"
+        ),
+        RadioStation(
+            id: "gb-5",
+            name: "Sky News Live",
+            nameAr: "Sky News Live",
+            country: "United Kingdom",
+            countryAr: "المملكة المتحدة",
+            flag: "🇬🇧",
+            language: "English",
+            languageAr: "الإنجليزية",
+            genre: "Live News · Cam",
+            city: "London",
+            exclusive: false,
+            streamURL: "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8",
+            webcamURL: "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8"
         ),
         // MARK: - Egypt
         RadioStation(

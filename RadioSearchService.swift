@@ -28,6 +28,7 @@ private struct RadioBrowserDTO: Decodable {
     let tags: String?
     let url_resolved: String?
     let url: String?
+    let homepage: String?
     let bitrate: Int?
     let codec: String?
 }
@@ -208,6 +209,23 @@ final class RadioSearchService: ObservableObject {
 
         let city = (dto.state?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 } ?? country
 
+        let rawHomepage = (dto.homepage ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let lowerHomepage = rawHomepage.lowercased()
+        let lowerStream = streamURL.lowercased()
+        var webcamURL: String? = nil
+        if lowerStream.contains(".mp4") || lowerStream.contains(".mov") {
+            webcamURL = streamURL
+        } else if (lowerHomepage.hasPrefix("https://") || lowerHomepage.hasPrefix("http://")) &&
+                    (lowerHomepage.contains("webcam")
+                        || lowerHomepage.contains("studio")
+                        || lowerHomepage.contains("youtube.com")
+                        || lowerHomepage.contains("youtu.be")
+                        || lowerHomepage.contains("twitch.tv")
+                        || lowerHomepage.contains("live-tv")
+                        || lowerHomepage.contains("diretta")) {
+            webcamURL = rawHomepage
+        }
+
         return RadioStation(
             id: "rb-\(dto.stationuuid)",
             name: displayName,
@@ -220,7 +238,8 @@ final class RadioSearchService: ObservableObject {
             genre: genre,
             city: city,
             exclusive: false,
-            streamURL: streamURL
+            streamURL: streamURL,
+            webcamURL: webcamURL
         )
     }
 

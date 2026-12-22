@@ -53,6 +53,7 @@ final class RadioPlayerManager: ObservableObject {
     private var currentQueue: [RadioStation] = StationCatalog.all
     private var shouldBePlaying = false
     private var wasPlayingBeforeInterruption = false
+    private var wasPlayingBeforeVideo = false
     private let favoritesKey = "wavetune_ios_favorites"
     private let savedStationsKey = "wavetune_ios_saved_stations"
 
@@ -215,6 +216,32 @@ final class RadioPlayerManager: ObservableObject {
         UserDefaults.standard.set(Array(favoriteIDs), forKey: favoritesKey)
         if let encoded = try? JSONEncoder().encode(savedStations) {
             UserDefaults.standard.set(encoded, forKey: savedStationsKey)
+        }
+    }
+
+    func pauseForVideo() {
+        wasPlayingBeforeVideo = shouldBePlaying
+        if isPlaying || isBuffering {
+            player?.pause()
+            isPlaying = false
+            isBuffering = false
+            statusMessage = "Paused (Cam Active)"
+            if let st = currentStation {
+                updateNowPlayingInfo(for: st)
+            }
+        }
+    }
+
+    func resumeAfterVideo() {
+        if wasPlayingBeforeVideo && shouldBePlaying {
+            wasPlayingBeforeVideo = false
+            activateAudioSession()
+            isBuffering = true
+            statusMessage = "Connecting..."
+            player?.play()
+            if let st = currentStation {
+                updateNowPlayingInfo(for: st)
+            }
         }
     }
 

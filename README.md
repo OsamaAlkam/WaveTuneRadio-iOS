@@ -47,3 +47,11 @@ WaveTune Radio Osa includes live internet radio search powered by the public [Ra
 - **Quick Searches:** One-tap suggestions (`Quran`, `Arabic`, `Jordan`, `Turkish`, `Jazz`, `News`, `BBC`, `Rock`).
 - **One-Tap Escalation:** Filtering locally in Exclusive/Countries/Languages shows a shortcut to search online for the same keyword.
 - **Persistent Online Favorites:** Hearting any online station saves it to `UserDefaults` so it appears in **Favorites**, **Car Mode**, and **Apple CarPlay**.
+
+## Live Radio Web Camera
+
+Stations with a live video/broadcast feed or studio live page display a **camera icon (`video.fill` / `video`)** in station rows, search results, and the mini-player bar:
+
+- **Native HLS Live Video (`StudioCamView.swift`):** Plays verified live broadcast video streams (`CBS News Live`, `TRT World Live`, `TRT Türkü`, `Power FM`, `Al Arabiya FM`, `Sky News Live`) in `AVKit.VideoPlayer` with automatic radio audio pause/resume handoff.
+- **In-App Studio Web Pages:** Opens official studio live pages (e.g., `Hayat FM`, `Radio Hala`, and webcam/YouTube Live links found via Online Search) inside `SFSafariViewController`.
+- **Driver Safety:** Cameras are intentionally disabled in **Car Mode** and **Apple CarPlay**.
