@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var selectedCountry = "ALL"
     @State private var selectedLanguage = "ALL"
     @State private var showHelpSheet = false
+    @State private var showCarMode = false
 
     private var countries: [String] {
         Array(Set(StationCatalog.all.map { $0.country })).sorted()
@@ -105,6 +106,10 @@ struct ContentView: View {
             .sheet(isPresented: $showHelpSheet) {
                 HelpAndCreditsSheet()
             }
+            .fullScreenCover(isPresented: $showCarMode) {
+                CarModeView(isArabic: isArabic)
+                    .environmentObject(player)
+            }
 
             // Mini Player Bar above Tab Bar
             if let station = player.currentStation {
@@ -123,7 +128,14 @@ struct ContentView: View {
             }
             .fontWeight(.semibold)
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button {
+                showCarMode = true
+            } label: {
+                Image(systemName: "car.fill")
+            }
+            .accessibilityLabel(isArabic ? "وضع القيادة" : "Car Mode")
+
             Button {
                 showHelpSheet = true
             } label: {
