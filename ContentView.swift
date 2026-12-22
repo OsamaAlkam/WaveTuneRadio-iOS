@@ -24,7 +24,21 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            TabView(selection: $selectedTab) {
+            VStack(spacing: 0) {
+                if let warning = player.backgroundAudioWarning {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                        Text(warning)
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.red)
+                }
+
+                TabView(selection: $selectedTab) {
                 // 1. Exclusive Tab (Jordan, US, Turkey)
                 NavigationStack {
                     stationListView(
@@ -138,6 +152,7 @@ struct ContentView: View {
             .fullScreenCover(isPresented: $showCarMode) {
                 CarModeView(isArabic: isArabic)
                     .environmentObject(player)
+            }
             }
 
             // Mini Player Bar above Tab Bar

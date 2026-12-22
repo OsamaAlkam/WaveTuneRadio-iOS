@@ -25,6 +25,16 @@ final class RadioPlayerManager: ObservableObject {
         AVAudioSession.sharedInstance().category.rawValue
     }
 
+    var backgroundAudioWarning: String? {
+        if !backgroundAudioModeEnabled {
+            return "Background Mode 'audio' missing in Info.plist — enable in Xcode → Signing & Capabilities → Background Modes."
+        }
+        if AVAudioSession.sharedInstance().category != .playback {
+            return "Audio category is \(currentAudioCategory) instead of playback."
+        }
+        return audioDiagnosticMessage
+    }
+
     var favoriteStations: [RadioStation] {
         var result: [RadioStation] = []
         var seen = Set<String>()
@@ -374,6 +384,7 @@ final class RadioPlayerManager: ObservableObject {
         let info: [String: Any] = [
             MPMediaItemPropertyTitle: station.name,
             MPMediaItemPropertyArtist: "\(station.country) · \(station.genre)",
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyIsLiveStream: true,
             MPNowPlayingInfoPropertyPlaybackRate: (isPlaying || (shouldBePlaying && isBuffering)) ? 1.0 : 0.0
         ]
