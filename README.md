@@ -55,3 +55,10 @@ Stations with a live video/broadcast feed or studio live page display a **camera
 - **Native HLS Live Video (`StudioCamView.swift`):** Plays verified live broadcast video streams (`CBS News Live`, `TRT World Live`, `TRT Türkü`, `Power FM`, `Al Arabiya FM`, `Sky News Live`) in `AVKit.VideoPlayer` with automatic radio audio pause/resume handoff.
 - **In-App Studio Web Pages:** Opens official studio live pages (e.g., `Hayat FM`, `Radio Hala`, and webcam/YouTube Live links found via Online Search) inside `SFSafariViewController`.
 - **Driver Safety:** Cameras are intentionally disabled in **Car Mode** and **Apple CarPlay**.
+
+## Add Custom Station by URL
+
+Tap the **`+`** button in the top navigation bar (or inside the **Favorites** tab) to add any custom live radio stream (`MP3`, `AAC`, `HLS .m3u8`, Icecast, or Shoutcast HTTP/HTTPS URL):
+
+- Includes a one-tap **Paste** button, optional station name, country presets, language, genre, and optional **Live Camera / Studio URL**.
+- Persisted locally in `UserDefaults`, automatically available across **Favorites**, **Countries**, **Languages**, **Car Mode**, and **Apple CarPlay**, and removable anytime via the trash icon in **My Custom Stations**.

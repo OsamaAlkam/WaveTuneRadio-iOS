@@ -8,6 +8,7 @@ struct OnlineSearchView: View {
     var onOpenCarMode: () -> Void
     var onOpenHelp: () -> Void
     var onOpenWebcam: (RadioStation) -> Void
+    var onAddStation: () -> Void
 
     private let quickSearches: [(label: String, query: String)] = [
         ("Quran", "Quran"),
@@ -118,6 +119,12 @@ struct OnlineSearchView: View {
             }
             .navigationTitle("Online Search")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onAddStation) {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Add Station by URL")
+                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button(action: onOpenCarMode) {
                         Image(systemName: "car.fill")

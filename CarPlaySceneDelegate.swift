@@ -120,9 +120,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeCountriesTemplate() -> CPListTemplate {
-        let countries = Array(Set(StationCatalog.all.map { $0.country })).sorted()
+        let all = player.allAvailableStations
+        let countries = Array(Set(all.map { $0.country })).sorted()
         let items = countries.prefix(CPListTemplate.maximumItemCount).map { country -> CPListItem in
-            let stations = StationCatalog.all.filter { $0.country == country }
+            let stations = all.filter { $0.country == country }
             let flag = stations.first?.flag ?? "🌍"
             let item = CPListItem(
                 text: "\(flag) \(country)",
@@ -144,9 +145,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeLanguagesTemplate() -> CPListTemplate {
-        let languages = Array(Set(StationCatalog.all.map { $0.language })).sorted()
+        let all = player.allAvailableStations
+        let languages = Array(Set(all.map { $0.language })).sorted()
         let items = languages.prefix(CPListTemplate.maximumItemCount).map { language -> CPListItem in
-            let stations = StationCatalog.all.filter { $0.language == language }
+            let stations = all.filter { $0.language == language }
             let item = CPListItem(
                 text: language,
                 detailText: "\(stations.count) stations"

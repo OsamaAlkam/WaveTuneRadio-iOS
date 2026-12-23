@@ -13,8 +13,13 @@ final class RadioPlayerManager: ObservableObject {
     @Published var statusMessage: String = ""
     @Published var favoriteIDs: Set<String> = []
     @Published var savedStations: [RadioStation] = []
+    @Published var customStations: [RadioStation] = []
     @Published var sleepTimerMinutes: Int = 0
     @Published var audioDiagnosticMessage: String?
+
+    var allAvailableStations: [RadioStation] {
+        customStations + StationCatalog.all
+    }
 
     var backgroundAudioModeEnabled: Bool {
         let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
@@ -38,7 +43,7 @@ final class RadioPlayerManager: ObservableObject {
     var favoriteStations: [RadioStation] {
         var result: [RadioStation] = []
         var seen = Set<String>()
-        for station in StationCatalog.all + savedStations where favoriteIDs.contains(station.id) {
+        for station in customStations + StationCatalog.all + savedStations where favoriteIDs.contains(station.id) {
             if seen.insert(station.id).inserted {
                 result.append(station)
             }
@@ -56,6 +61,7 @@ final class RadioPlayerManager: ObservableObject {
     private var wasPlayingBeforeVideo = false
     private let favoritesKey = "wavetune_ios_favorites"
     private let savedStationsKey = "wavetune_ios_saved_stations"
+    private let customStationsKey = "wavetune_ios_custom_stations"
 
     init() {
         loadFavorites()
@@ -208,14 +214,53 @@ final class RadioPlayerManager: ObservableObject {
             savedStations.removeAll { $0.id == station.id }
         } else {
             favoriteIDs.insert(station.id)
-            let isInCatalog = StationCatalog.all.contains { $0.id == station.id }
-            if !isInCatalog && !savedStations.contains(where: { $0.id == station.id }) {
+            let isInBuiltInOrCustom = StationCatalog.all.contains { $0.id == station.id }
+                || customStations.contains { $0.id == station.id }
+            if !isInBuiltInOrCustom && !savedStations.contains(where: { $0.id == station.id }) {
                 savedStations.append(station)
             }
         }
+        persistFavorites()
+    }
+
+    func addCustomStation(_ station: RadioStation, addToFavorites: Bool = true) {
+        let lowerURL = station.streamURL.lowercased()
+        guard !customStations.contains(where: { $0.id == station.id || $0.streamURL.lowercased() == lowerURL }) else {
+            return
+        }
+        customStations.insert(station, at: 0)
+        persistCustomStations()
+        if addToFavorites {
+            favoriteIDs.insert(station.id)
+            persistFavorites()
+        }
+    }
+
+    func removeCustomStation(_ station: RadioStation) {
+        customStations.removeAll { $0.id == station.id }
+        favoriteIDs.remove(station.id)
+        savedStations.removeAll { $0.id == station.id }
+        persistCustomStations()
+        persistFavorites()
+        if currentStation?.id == station.id {
+            shouldBePlaying = false
+            player?.pause()
+            isPlaying = false
+            isBuffering = false
+            statusMessage = "Removed"
+        }
+    }
+
+    private func persistFavorites() {
         UserDefaults.standard.set(Array(favoriteIDs), forKey: favoritesKey)
         if let encoded = try? JSONEncoder().encode(savedStations) {
             UserDefaults.standard.set(encoded, forKey: savedStationsKey)
+        }
+    }
+
+    private func persistCustomStations() {
+        if let encoded = try? JSONEncoder().encode(customStations) {
+            UserDefaults.standard.set(encoded, forKey: customStationsKey)
         }
     }
 
@@ -404,6 +449,10 @@ final class RadioPlayerManager: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: savedStationsKey),
            let decoded = try? JSONDecoder().decode([RadioStation].self, from: data) {
             savedStations = decoded
+        }
+        if let customData = UserDefaults.standard.data(forKey: customStationsKey),
+           let decodedCustom = try? JSONDecoder().decode([RadioStation].self, from: customData) {
+            customStations = decodedCustom
         }
     }
 

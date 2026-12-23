@@ -12,14 +12,15 @@ struct ContentView: View {
     @State private var selectedLanguage = "ALL"
     @State private var showHelpSheet = false
     @State private var showCarMode = false
+    @State private var showAddStation = false
     @State private var webcamStation: RadioStation?
 
     private var countries: [String] {
-        Array(Set(StationCatalog.all.map { $0.country })).sorted()
+        Array(Set(player.allAvailableStations.map { $0.country })).sorted()
     }
 
     private var languages: [String] {
-        Array(Set(StationCatalog.all.map { $0.language })).sorted()
+        Array(Set(player.allAvailableStations.map { $0.language })).sorted()
     }
 
     var body: some View {
@@ -103,26 +104,87 @@ struct ContentView: View {
                     // 4. Favorites Tab
                     NavigationStack {
                         Group {
-                            if favoriteStations.isEmpty {
-                                ContentUnavailableView(
-                                    "No Favorites",
-                                    systemImage: "heart",
-                                    description: Text("Tap the heart on any station to save it.")
-                                )
+                            if favoriteStations.isEmpty && customStationsFiltered.isEmpty {
+                                ContentUnavailableView {
+                                    Label("No Favorites", systemImage: "heart")
+                                } description: {
+                                    Text("Tap the heart on any station or add your own radio stream URL.")
+                                } actions: {
+                                    Button {
+                                        showAddStation = true
+                                    } label: {
+                                        Label("Add Station by URL", systemImage: "plus.circle.fill")
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                }
                             } else {
                                 ScrollView {
-                                    LazyVStack(spacing: 0) {
-                                        ForEach(Array(favoriteStations.enumerated()), id: \.element.id) { index, station in
-                                            stationRow(station, in: favoriteStations)
-                                                .padding(.horizontal, 14)
-                                                .padding(.vertical, 10)
-                                            if index < favoriteStations.count - 1 {
-                                                Divider()
-                                                    .padding(.horizontal, 14)
+                                    VStack(alignment: .leading, spacing: 16) {
+                                        if !customStationsFiltered.isEmpty {
+                                            VStack(alignment: .leading, spacing: 6) {
+                                                Text("My Custom Stations")
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(.secondary)
+                                                    .padding(.horizontal, 12)
+
+                                                LazyVStack(spacing: 0) {
+                                                    ForEach(Array(customStationsFiltered.enumerated()), id: \.element.id) { index, station in
+                                                        stationRow(station, in: customStationsFiltered, allowDelete: true)
+                                                            .padding(.horizontal, 14)
+                                                            .padding(.vertical, 10)
+                                                        if index < customStationsFiltered.count - 1 {
+                                                            Divider()
+                                                                .padding(.horizontal, 14)
+                                                        }
+                                                    }
+                                                }
+                                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                             }
                                         }
+
+                                        if !favoriteStations.isEmpty {
+                                            VStack(alignment: .leading, spacing: 6) {
+                                                if !customStationsFiltered.isEmpty {
+                                                    Text("Favorites")
+                                                        .font(.caption.weight(.semibold))
+                                                        .foregroundStyle(.secondary)
+                                                        .padding(.horizontal, 12)
+                                                }
+
+                                                LazyVStack(spacing: 0) {
+                                                    ForEach(Array(favoriteStations.enumerated()), id: \.element.id) { index, station in
+                                                        stationRow(station, in: favoriteStations)
+                                                            .padding(.horizontal, 14)
+                                                            .padding(.vertical, 10)
+                                                        if index < favoriteStations.count - 1 {
+                                                            Divider()
+                                                                .padding(.horizontal, 14)
+                                                        }
+                                                    }
+                                                }
+                                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                            }
+                                        }
+
+                                        Button {
+                                            showAddStation = true
+                                        } label: {
+                                            HStack(spacing: 10) {
+                                                Image(systemName: "plus.circle.fill")
+                                                    .font(.title3)
+                                                    .foregroundStyle(Color.accentColor)
+                                                Text("Add Station by URL")
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(.primary)
+                                                Spacer()
+                                                Image(systemName: "chevron.right")
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                            .padding(14)
+                                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                        }
                                     }
-                                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                     .padding(.horizontal, 16)
                                     .padding(.top, 8)
                                     .padding(.bottom, player.currentStation != nil ? 90 : 20)
@@ -146,7 +208,8 @@ struct ContentView: View {
                         scope: $onlineScope,
                         onOpenCarMode: { showCarMode = true },
                         onOpenHelp: { showHelpSheet = true },
-                        onOpenWebcam: { station in webcamStation = station }
+                        onOpenWebcam: { station in webcamStation = station },
+                        onAddStation: { showAddStation = true }
                     )
                     .tabItem {
                         Label("Search", systemImage: "magnifyingglass")
@@ -156,6 +219,9 @@ struct ContentView: View {
                 .environment(\.layoutDirection, .leftToRight)
                 .sheet(isPresented: $showHelpSheet) {
                     HelpAndCreditsSheet()
+                }
+                .sheet(isPresented: $showAddStation) {
+                    AddStationSheet()
                 }
                 .sheet(item: $webcamStation) { station in
                     StudioCamSheet(station: station)
@@ -178,6 +244,14 @@ struct ContentView: View {
 
     @ToolbarContentBuilder
     private var topToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button {
+                showAddStation = true
+            } label: {
+                Image(systemName: "plus")
+            }
+            .accessibilityLabel("Add Station by URL")
+        }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button {
                 showCarMode = true
@@ -282,7 +356,7 @@ struct ContentView: View {
         }
     }
 
-    private func stationRow(_ station: RadioStation, in queue: [RadioStation]? = nil) -> some View {
+    private func stationRow(_ station: RadioStation, in queue: [RadioStation]? = nil, allowDelete: Bool = false) -> some View {
         let isCurrent = player.currentStation == station
         return HStack(spacing: 12) {
             Text(station.flag)
@@ -303,6 +377,17 @@ struct ContentView: View {
             }
 
             Spacer()
+
+            if allowDelete {
+                Button {
+                    player.removeCustomStation(station)
+                } label: {
+                    Image(systemName: "trash")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Delete Custom Station")
+            }
 
             if station.hasWebcam {
                 Button {
@@ -399,17 +484,21 @@ struct ContentView: View {
     }
 
     private var filteredByCountry: [RadioStation] {
-        StationCatalog.all.filter {
+        player.allAvailableStations.filter {
             (selectedCountry == "ALL" || $0.country == selectedCountry)
                 && matchesSearch($0)
         }
     }
 
     private var filteredByLanguage: [RadioStation] {
-        StationCatalog.all.filter {
+        player.allAvailableStations.filter {
             (selectedLanguage == "ALL" || $0.language == selectedLanguage)
                 && matchesSearch($0)
         }
+    }
+
+    private var customStationsFiltered: [RadioStation] {
+        player.customStations.filter { matchesSearch($0) }
     }
 
     private var favoriteStations: [RadioStation] {
@@ -430,6 +519,8 @@ struct HelpAndCreditsSheet: View {
                         Divider()
                         Text("• Browse: Switch tabs to explore by Country, Language, or your saved Favorites.")
                         Divider()
+                        Text("• Add by URL: Tap the + button at the top to add your own MP3, AAC, HLS (.m3u8), Icecast, or Shoutcast stream URL (with optional studio camera URL).")
+                        Divider()
                         Text("• Online Search: Use the Search tab to find thousands of live stations from the internet by name, country, language, or genre, and save them to Favorites & CarPlay.")
                         Divider()
                         Text("• Live Web Camera: Stations with a live video/studio cam show a camera icon. Tap it to watch in the Studio Cam view (disabled in Car Mode & CarPlay for safety).")
@@ -447,6 +538,8 @@ struct HelpAndCreditsSheet: View {
                         Text("• القائمة الحصرية: استمع لمحطات مختارة من الأردن 🇯🇴 والولايات المتحدة 🇺🇸 وتركيا 🇹🇷.")
                         Divider()
                         Text("• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.")
+                        Divider()
+                        Text("• إضافة محطة عبر الرابط: اضغط على زر + في الأعلى لإضافة أي رابط بث مباشر (MP3 / AAC / HLS .m3u8) مع خيار رابط كاميرا الاستوديو.")
                         Divider()
                         Text("• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة وCarPlay.")
                         Divider()
