@@ -264,6 +264,65 @@ final class RadioPlayerManager: ObservableObject {
         }
     }
 
+    func makeBackupDocument() -> FavoritesBackupDocument {
+        let payload = FavoritesBackupPayload(
+            favoriteIDs: Array(favoriteIDs).sorted(),
+            favoriteStations: favoriteStations,
+            customStations: customStations
+        )
+        return FavoritesBackupDocument(payload: payload)
+    }
+
+    func importBackup(from url: URL) -> Result<(favoritesAdded: Int, customAdded: Int), Error> {
+        let didStartAccessing = url.startAccessingSecurityScopedResource()
+        defer {
+            if didStartAccessing {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        do {
+            let data = try Data(contentsOf: url)
+            let payload = try FavoritesBackupDocument.parseBackup(from: data)
+
+            var customAdded = 0
+            for station in payload.customStations {
+                let lowerURL = station.streamURL.lowercased()
+                if !customStations.contains(where: { $0.id == station.id || $0.streamURL.lowercased() == lowerURL }) {
+                    customStations.append(station)
+                    customAdded += 1
+                }
+            }
+
+            var favoritesAdded = 0
+            let catalogIDs = Set(StationCatalog.all.map { $0.id })
+            let customIDs = Set(customStations.map { $0.id })
+
+            for station in payload.favoriteStations {
+                let isBuiltInOrCustom = catalogIDs.contains(station.id) || customIDs.contains(station.id)
+                if !isBuiltInOrCustom && !savedStations.contains(where: { $0.id == station.id }) {
+                    savedStations.append(station)
+                }
+                if favoriteIDs.insert(station.id).inserted {
+                    favoritesAdded += 1
+                }
+            }
+
+            for id in payload.favoriteIDs {
+                if favoriteIDs.insert(id).inserted {
+                    favoritesAdded += 1
+                }
+            }
+
+            persistCustomStations()
+            persistFavorites()
+
+            return .success((favoritesAdded: favoritesAdded, customAdded: customAdded))
+        } catch {
+            return .failure(error)
+        }
+    }
+
     func pauseForVideo() {
         wasPlayingBeforeVideo = shouldBePlaying
         if isPlaying || isBuffering {

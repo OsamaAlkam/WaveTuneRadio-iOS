@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject var player: RadioPlayerManager
@@ -14,6 +15,12 @@ struct ContentView: View {
     @State private var showCarMode = false
     @State private var showAddStation = false
     @State private var webcamStation: RadioStation?
+    @State private var showExporter = false
+    @State private var showImporter = false
+    @State private var backupDocument: FavoritesBackupDocument?
+    @State private var backupAlertTitle = ""
+    @State private var backupAlertMessage = ""
+    @State private var showBackupAlert = false
 
     private var countries: [String] {
         Array(Set(player.allAvailableStations.map { $0.country })).sorted()
@@ -116,6 +123,13 @@ struct ContentView: View {
                                         Label("Add Station by URL", systemImage: "plus.circle.fill")
                                     }
                                     .buttonStyle(.borderedProminent)
+
+                                    Button {
+                                        showImporter = true
+                                    } label: {
+                                        Label("Import from Google Drive", systemImage: "icloud.and.arrow.down")
+                                    }
+                                    .buttonStyle(.bordered)
                                 }
                             } else {
                                 ScrollView {
@@ -184,6 +198,8 @@ struct ContentView: View {
                                             .padding(14)
                                             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                         }
+
+                                        googleDriveBackupCard
                                     }
                                     .padding(.horizontal, 16)
                                     .padding(.top, 8)
@@ -230,6 +246,49 @@ struct ContentView: View {
                 .fullScreenCover(isPresented: $showCarMode) {
                     CarModeView(onGoHome: goHome)
                         .environmentObject(player)
+                }
+                .fileExporter(
+                    isPresented: $showExporter,
+                    document: backupDocument,
+                    contentType: .json,
+                    defaultFilename: "WaveTuneRadioOsa_Favorites"
+                ) { result in
+                    switch result {
+                    case .success:
+                        backupAlertTitle = "Export Complete"
+                        backupAlertMessage = "Your favorites and custom stations were saved. Select Google Drive in the Files picker to store them in the cloud."
+                    case .failure(let error):
+                        backupAlertTitle = "Export Failed"
+                        backupAlertMessage = error.localizedDescription
+                    }
+                    showBackupAlert = true
+                }
+                .fileImporter(
+                    isPresented: $showImporter,
+                    allowedContentTypes: [.json],
+                    allowsMultipleSelection: false
+                ) { result in
+                    switch result {
+                    case .success(let urls):
+                        guard let url = urls.first else { return }
+                        switch player.importBackup(from: url) {
+                        case .success(let stats):
+                            backupAlertTitle = "Import Complete"
+                            backupAlertMessage = "Added \(stats.favoritesAdded) favorite(s) and \(stats.customAdded) custom station(s)."
+                        case .failure(let error):
+                            backupAlertTitle = "Import Failed"
+                            backupAlertMessage = error.localizedDescription
+                        }
+                    case .failure(let error):
+                        backupAlertTitle = "Import Failed"
+                        backupAlertMessage = error.localizedDescription
+                    }
+                    showBackupAlert = true
+                }
+                .alert(backupAlertTitle, isPresented: $showBackupAlert) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(backupAlertMessage)
                 }
             }
 
@@ -479,6 +538,51 @@ struct ContentView: View {
         .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
     }
 
+    private var googleDriveBackupCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Google Drive Backup & Restore")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button {
+                        backupDocument = player.makeBackupDocument()
+                        showExporter = true
+                    } label: {
+                        Label("Export", systemImage: "arrow.up.doc.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Color.accentColor)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label("Import", systemImage: "arrow.down.doc.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Color(.tertiarySystemFill))
+                            .foregroundStyle(.primary)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                }
+
+                Text("Choose Google Drive in the Files picker to save or load WaveTuneRadioOsa_Favorites.json (enable Google Drive under Browse → ••• → Edit if needed).")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+
     private func matchesSearch(_ station: RadioStation) -> Bool {
         guard !searchText.isEmpty else { return true }
         let q = searchText.lowercased()
@@ -534,6 +638,8 @@ struct HelpAndCreditsSheet: View {
                         Divider()
                         Text("• Add by URL: Tap the + button at the top to add your own MP3, AAC, HLS (.m3u8), Icecast, or Shoutcast stream URL (with optional studio camera URL).")
                         Divider()
+                        Text("• Google Drive Backup: In Favorites, use Export / Import to save or restore your favorites and custom stations as JSON via Google Drive (in the Files picker).")
+                        Divider()
                         Text("• Online Search: Use the Search tab to find thousands of live stations from the internet by name, country, language, or genre, and save them to Favorites & CarPlay.")
                         Divider()
                         Text("• Live Web Camera: Stations with a live video/studio cam show a camera icon. Tap it to watch in the Studio Cam view (disabled in Car Mode & CarPlay for safety).")
@@ -553,6 +659,8 @@ struct HelpAndCreditsSheet: View {
                         Text("• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.")
                         Divider()
                         Text("• إضافة محطة عبر الرابط: اضغط على زر + في الأعلى لإضافة أي رابط بث مباشر (MP3 / AAC / HLS .m3u8) مع خيار رابط كاميرا الاستوديو.")
+                        Divider()
+                        Text("• النسخ الاحتياطي عبر Google Drive: من تبويب المفضلة، استخدم تصدير / استيراد لحفظ قائمة المفضلة والمحطات المخصصة أو استرجاعها عبر Google Drive من تطبيق الملفات.")
                         Divider()
                         Text("• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة وCarPlay.")
                         Divider()

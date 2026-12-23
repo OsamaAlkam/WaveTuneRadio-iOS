@@ -62,3 +62,11 @@ Tap the **`+`** button in the top navigation bar (or inside the **Favorites** ta
 
 - Includes a one-tap **Paste** button, optional station name, country presets, language, genre, and optional **Live Camera / Studio URL**.
 - Persisted locally in `UserDefaults`, automatically available across **Favorites**, **Countries**, **Languages**, **Car Mode**, and **Apple CarPlay**, and removable anytime via the trash icon in **My Custom Stations**.
+
+## Google Drive Export & Import (Favorites Backup)
+
+In the **Favorites** tab, use **Export** and **Import** to back up or restore your favorites and custom stations as `WaveTuneRadioOsa_Favorites.json` via the native iOS Files picker — **no extra SDK or Google OAuth setup required**:
+
+1. Install the **Google Drive** app on your iPhone.
+2. In the **Files** picker, tap **Browse → ••• → Edit** and enable **Google Drive** (one-time step).
+3. Tap **Export** to save your list into Google Drive, or **Import** to merge a saved backup onto any iPhone.
