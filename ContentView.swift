@@ -647,6 +647,18 @@ struct HelpAndCreditsSheet: View {
                         Text("• Background Audio: Keeps playing when you lock your iPhone, with Lock Screen controls and Sleep Timer.")
                     }
 
+                    helpCard(title: "Google Drive Backup Steps", isRTL: false) {
+                        Text("1. Install the Google Drive app on your iPhone and sign in.")
+                        Divider()
+                        Text("2. In the Files picker (when exporting or importing), tap Browse → ••• → Edit and toggle Google Drive on (one-time setup).")
+                        Divider()
+                        Text("3. In WaveTune Radio Osa → Favorites:")
+                        Text("• Tap Export to save WaveTuneRadioOsa_Favorites.json to Google Drive.")
+                            .padding(.leading, 12)
+                        Text("• Tap Import to select the file from Google Drive and merge it into your favorites and custom stations.")
+                            .padding(.leading, 12)
+                    }
+
                     helpCard(title: "Credits", isRTL: false) {
                         Text("Created & curated for Osama Alkam.\nWaveTune Radio Osa for iPhone.")
                             .font(.footnote)
@@ -667,6 +679,18 @@ struct HelpAndCreditsSheet: View {
                         Text("• كاميرا الاستوديو المباشرة: المحطات التي يتوفر لها بث مرئي أو صفحة استوديو مباشرة يظهر بجانبها رمز الكاميرا للمشاهدة مباشرة (غير مفعّلة في وضع القيادة وCarPlay للسلامة).")
                         Divider()
                         Text("• التشغيل في الخلفية: يستمر البث عند قفل شاشة الآيفون مع التحكم من شاشة القفل ومؤقت النوم.")
+                    }
+
+                    helpCard(title: "العربية · خطوات النسخ الاحتياطي عبر Google Drive", isRTL: true) {
+                        Text("١. ثبّت تطبيق Google Drive على الآيفون وسجّل الدخول.")
+                        Divider()
+                        Text("٢. في نافذة الملفات (عند التصدير أو الاستيراد)، اضغط تصفح ← ••• ← تحرير وفعّل Google Drive (خطوة لمرة واحدة).")
+                        Divider()
+                        Text("٣. داخل تطبيق راديو ويف تيون Osa ← المفضلة:")
+                        Text("• اضغط Export (تصدير) لحفظ ملف WaveTuneRadioOsa_Favorites.json في Google Drive.")
+                            .padding(.trailing, 12)
+                        Text("• اضغط Import (استيراد) لاختيار الملف من Google Drive ودمجه مع المفضلة والمحطات المخصصة.")
+                            .padding(.trailing, 12)
                     }
 
                     helpCard(title: "العربية · الحقوق والاعتمادات", isRTL: true) {
