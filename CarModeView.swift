@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct CarModeView: View {
+    var onGoHome: (() -> Void)? = nil
     @EnvironmentObject var player: RadioPlayerManager
     @Environment(\.dismiss) private var dismiss
 
@@ -23,13 +24,26 @@ struct CarModeView: View {
             Color.black.ignoresSafeArea()
 
             VStack(spacing: 24) {
-                // Top Bar: Car Mode Title + Large Exit Button
-                HStack {
+                // Top Bar: Car Mode Title + Large Home & Exit Buttons
+                HStack(spacing: 10) {
                     Label("Car Mode", systemImage: "car.fill")
                         .font(.title2.bold())
                         .foregroundStyle(.white)
 
                     Spacer()
+
+                    Button {
+                        onGoHome?()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "house.fill")
+                            .font(.headline.bold())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .background(Color.white.opacity(0.18), in: Capsule())
+                    }
+                    .accessibilityLabel("Home")
 
                     Button {
                         dismiss()

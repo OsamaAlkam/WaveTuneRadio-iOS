@@ -5,6 +5,7 @@ import SafariServices
 
 struct StudioCamSheet: View {
     let station: RadioStation
+    var onGoHome: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var videoPlayer: AVPlayer?
     @State private var hasError = false
@@ -31,6 +32,15 @@ struct StudioCamSheet: View {
             .navigationTitle("\(station.flag) \(station.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        onGoHome?()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "house.fill")
+                    }
+                    .accessibilityLabel("Home")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         dismiss()

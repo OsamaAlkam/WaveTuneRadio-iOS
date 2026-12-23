@@ -5,6 +5,7 @@ struct OnlineSearchView: View {
     @ObservedObject var searchService: RadioSearchService
     @Binding var query: String
     @Binding var scope: RadioSearchScope
+    var onGoHome: () -> Void
     var onOpenCarMode: () -> Void
     var onOpenHelp: () -> Void
     var onOpenWebcam: (RadioStation) -> Void
@@ -119,7 +120,12 @@ struct OnlineSearchView: View {
             }
             .navigationTitle("Online Search")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button(action: onGoHome) {
+                        Image(systemName: "house.fill")
+                    }
+                    .accessibilityLabel("Home")
+
                     Button(action: onAddStation) {
                         Image(systemName: "plus")
                     }

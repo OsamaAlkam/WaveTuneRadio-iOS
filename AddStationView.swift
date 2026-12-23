@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct AddStationSheet: View {
+    var onGoHome: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var player = RadioPlayerManager.shared
 
@@ -145,6 +146,15 @@ struct AddStationSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        onGoHome?()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "house.fill")
+                    }
+                    .accessibilityLabel("Home")
                 }
             }
         }

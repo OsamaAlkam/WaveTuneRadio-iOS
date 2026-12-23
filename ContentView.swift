@@ -206,6 +206,7 @@ struct ContentView: View {
                         searchService: searchService,
                         query: $onlineQuery,
                         scope: $onlineScope,
+                        onGoHome: goHome,
                         onOpenCarMode: { showCarMode = true },
                         onOpenHelp: { showHelpSheet = true },
                         onOpenWebcam: { station in webcamStation = station },
@@ -218,16 +219,16 @@ struct ContentView: View {
                 }
                 .environment(\.layoutDirection, .leftToRight)
                 .sheet(isPresented: $showHelpSheet) {
-                    HelpAndCreditsSheet()
+                    HelpAndCreditsSheet(onGoHome: goHome)
                 }
                 .sheet(isPresented: $showAddStation) {
-                    AddStationSheet()
+                    AddStationSheet(onGoHome: goHome)
                 }
                 .sheet(item: $webcamStation) { station in
-                    StudioCamSheet(station: station)
+                    StudioCamSheet(station: station, onGoHome: goHome)
                 }
                 .fullScreenCover(isPresented: $showCarMode) {
-                    CarModeView()
+                    CarModeView(onGoHome: goHome)
                         .environmentObject(player)
                 }
             }
@@ -242,9 +243,20 @@ struct ContentView: View {
         .environment(\.layoutDirection, .leftToRight)
     }
 
+    private func goHome() {
+        selectedTab = 0
+        selectedExclusiveCountry = "ALL"
+        searchText = ""
+    }
+
     @ToolbarContentBuilder
     private var topToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItemGroup(placement: .topBarLeading) {
+            Button(action: goHome) {
+                Image(systemName: "house.fill")
+            }
+            .accessibilityLabel("Home")
+
             Button {
                 showAddStation = true
             } label: {
@@ -507,6 +519,7 @@ struct ContentView: View {
 }
 
 struct HelpAndCreditsSheet: View {
+    var onGoHome: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var player = RadioPlayerManager.shared
 
@@ -583,6 +596,15 @@ struct HelpAndCreditsSheet: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Help & Credits")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        onGoHome?()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "house.fill")
+                    }
+                    .accessibilityLabel("Home")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
