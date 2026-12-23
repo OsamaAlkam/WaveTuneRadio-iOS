@@ -631,6 +631,18 @@ struct HelpAndCreditsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    helpCard(title: "Credits", isRTL: false) {
+                        Text("Created & curated for Osama Alkam.\nWaveTune Radio Osa for iPhone.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    helpCard(title: "العربية · الحقوق والاعتمادات", isRTL: true) {
+                        Text("تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).\nتطبيق راديو ويف تيون Osa للآيفون.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
                     helpCard(title: "Help", isRTL: false) {
                         Text("• Exclusive Lists: Tune in to curated stations from Jordan 🇯🇴, United States 🇺🇸, and Turkey 🇹🇷.")
                         Divider()
@@ -659,12 +671,6 @@ struct HelpAndCreditsSheet: View {
                             .padding(.leading, 12)
                     }
 
-                    helpCard(title: "Credits", isRTL: false) {
-                        Text("Created & curated for Osama Alkam.\nWaveTune Radio Osa for iPhone.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-
                     helpCard(title: "العربية · المساعدة", isRTL: true) {
                         Text("• القائمة الحصرية: استمع لمحطات مختارة من الأردن 🇯🇴 والولايات المتحدة 🇺🇸 وتركيا 🇹🇷.")
                         Divider()
@@ -691,12 +697,6 @@ struct HelpAndCreditsSheet: View {
                             .padding(.trailing, 12)
                         Text("• اضغط Import (استيراد) لاختيار الملف من Google Drive ودمجه مع المفضلة والمحطات المخصصة.")
                             .padding(.trailing, 12)
-                    }
-
-                    helpCard(title: "العربية · الحقوق والاعتمادات", isRTL: true) {
-                        Text("تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).\nتطبيق راديو ويف تيون Osa للآيفون.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
 
                     helpCard(title: "Background Audio Status", isRTL: false) {
