@@ -51,6 +51,53 @@ final class RadioPlayerManager: ObservableObject {
         return result
     }
 
+    var activeQueue: [RadioStation] {
+        currentQueue.isEmpty ? allAvailableStations : currentQueue
+    }
+
+    private lazy var defaultArtwork: MPMediaItemArtwork = {
+        let iconImage: UIImage
+        if let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any],
+           let primary = icons["CFBundlePrimaryIcon"] as? [String: Any],
+           let iconFiles = primary["CFBundleIconFiles"] as? [String],
+           let lastIcon = iconFiles.last,
+           let loaded = UIImage(named: lastIcon) {
+            iconImage = loaded
+        } else {
+            let size = CGSize(width: 512, height: 512)
+            let renderer = UIGraphicsImageRenderer(size: size)
+            iconImage = renderer.image { ctx in
+                let colors = [
+                    UIColor(red: 0.24, green: 0.14, blue: 0.08, alpha: 1.0).cgColor,
+                    UIColor(red: 0.10, green: 0.06, blue: 0.04, alpha: 1.0).cgColor
+                ]
+                if let gradient = CGGradient(
+                    colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                    colors: colors as CFArray,
+                    locations: [0.0, 1.0]
+                ) {
+                    ctx.cgContext.drawLinearGradient(
+                        gradient,
+                        start: .zero,
+                        end: CGPoint(x: size.width, y: size.height),
+                        options: []
+                    )
+                }
+                let config = UIImage.SymbolConfiguration(pointSize: 220, weight: .semibold)
+                if let symbol = UIImage(systemName: "radio.fill", withConfiguration: config)?
+                    .withTintColor(UIColor(red: 0.96, green: 0.78, blue: 0.42, alpha: 1.0), renderingMode: .alwaysOriginal) {
+                    let symSize = symbol.size
+                    let origin = CGPoint(
+                        x: (size.width - symSize.width) / 2,
+                        y: (size.height - symSize.height) / 2
+                    )
+                    symbol.draw(at: origin)
+                }
+            }
+        }
+        return MPMediaItemArtwork(boundsSize: iconImage.size) { _ in iconImage }
+    }()
+
     private var player: AVPlayer?
     private var playerCancellables = Set<AnyCancellable>()
     private var sessionCancellables = Set<AnyCancellable>()
@@ -518,16 +565,19 @@ final class RadioPlayerManager: ObservableObject {
     private func updateNowPlayingInfo(for station: RadioStation) {
         let info: [String: Any] = [
             MPMediaItemPropertyTitle: station.name,
-            MPMediaItemPropertyArtist: "\(station.country) · \(station.genre)",
+            MPMediaItemPropertyArtist: "\(station.flag) \(station.country) · \(station.genre)",
+            MPMediaItemPropertyAlbumTitle: "WaveTune Radio Osa",
+            MPMediaItemPropertyArtwork: defaultArtwork,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyPlaybackRate: (isPlaying || (shouldBePlaying && isBuffering)) ? 1.0 : 0.0
         ]
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
     func skipStation(by delta: Int) {
-        let list = currentQueue.isEmpty ? StationCatalog.all : currentQueue
+        let list = activeQueue
         guard !list.isEmpty else { return }
         guard let current = currentStation, let idx = list.firstIndex(of: current) else {
             play(list[0], in: list)
@@ -539,6 +589,11 @@ final class RadioPlayerManager: ObservableObject {
 
     private func setupRemoteCommandCenter() {
         let center = MPRemoteCommandCenter.shared()
+
+        // Disable seek/scrub controls for live radio streams so CarPlay displays clean controls.
+        center.seekForwardCommand.isEnabled = false
+        center.seekBackwardCommand.isEnabled = false
+        center.changePlaybackPositionCommand.isEnabled = false
 
         center.playCommand.isEnabled = true
         center.playCommand.addTarget { [weak self] _ in
@@ -562,6 +617,22 @@ final class RadioPlayerManager: ObservableObject {
                 self.isPlaying = false
                 self.isBuffering = false
                 self.statusMessage = "Paused"
+                if let st = self.currentStation {
+                    self.updateNowPlayingInfo(for: st)
+                }
+            }
+            return .success
+        }
+
+        center.stopCommand.isEnabled = true
+        center.stopCommand.addTarget { [weak self] _ in
+            guard let self = self else { return .commandFailed }
+            DispatchQueue.main.async {
+                self.shouldBePlaying = false
+                self.player?.pause()
+                self.isPlaying = false
+                self.isBuffering = false
+                self.statusMessage = "Stopped"
                 if let st = self.currentStation {
                     self.updateNowPlayingInfo(for: st)
                 }

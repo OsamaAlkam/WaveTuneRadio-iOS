@@ -24,9 +24,9 @@ open WaveTuneRadio.xcodeproj
 
 WaveTune Radio Osa includes full native **CarPlay** support via [`CarPlaySceneDelegate.swift`](CarPlaySceneDelegate.swift):
 
-- **4 CarPlay Tabs:** Exclusive (**Jordan 🇯🇴, US 🇺🇸, Turkey 🇹🇷**), **Countries**, **Languages**, and **Favorites**
-- **Now Playing Screen:** Live stream controls with steering-wheel **Previous / Next** skipping and a **Favorite (Heart)** button
-- **Synced State:** Playing or favoriting a station on iPhone updates CarPlay live (and vice versa)
+- **4 CarPlay Tabs:** Exclusive (**Jordan 🇯🇴, US 🇺🇸, Turkey 🇹🇷** with **All Stations** drill-down), **Countries**, **Languages**, and **Favorites** (plus **My Custom Stations**)
+- **Now Playing Screen:** Live radio artwork, **Up Next / Station Queue** list, **Favorite (Heart)** toggle, steering-wheel **Previous / Next / Play / Pause / Stop** controls, and clean non-seekable live-stream controls
+- **Synced State:** Playing, favoriting, adding custom URLs, or importing Google Drive backups on iPhone updates all 4 CarPlay tabs live
 
 ### Testing in the CarPlay Simulator
 1. Open the project in Xcode and run on an **iPhone Simulator** (`⌘R`).

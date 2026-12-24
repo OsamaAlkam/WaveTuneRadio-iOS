@@ -2,7 +2,7 @@ import CarPlay
 import Combine
 import UIKit
 
-final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
+final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPNowPlayingTemplateObserver {
     private var interfaceController: CPInterfaceController?
     private let player = RadioPlayerManager.shared
     private var cancellables = Set<AnyCancellable>()
@@ -19,11 +19,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         _ templateApplicationScene: CPTemplateApplicationScene,
         didConnect interfaceController: CPInterfaceController
     ) {
+        print("[WaveTune CarPlay] Scene connected")
         self.interfaceController = interfaceController
 
         let nowPlaying = CPNowPlayingTemplate.shared
-        nowPlaying.isUpNextButtonEnabled = false
+        nowPlaying.isUpNextButtonEnabled = true
+        nowPlaying.upNextTitle = "Stations"
         nowPlaying.isAlbumArtistButtonEnabled = false
+        nowPlaying.add(self)
 
         let exclusive = makeExclusiveTemplate()
         let countries = makeCountriesTemplate()
@@ -38,7 +41,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let tabBar = CPTabBarTemplate(templates: [exclusive, countries, languages, favorites])
         self.tabBarTemplate = tabBar
 
-        interfaceController.setRootTemplate(tabBar, animated: false, completion: nil)
+        interfaceController.setRootTemplate(tabBar, animated: false) { success, error in
+            if let error = error {
+                print("[WaveTune CarPlay] Failed to set root template: \(error.localizedDescription)")
+            } else {
+                print("[WaveTune CarPlay] Root template set: \(success)")
+            }
+        }
+
         updateNowPlayingButtons()
         observePlayerState()
     }
@@ -47,6 +57,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         _ templateApplicationScene: CPTemplateApplicationScene,
         didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
+        print("[WaveTune CarPlay] Scene disconnected")
+        CPNowPlayingTemplate.shared.remove(self)
         cancellables.removeAll()
         self.interfaceController = nil
         self.tabBarTemplate = nil
@@ -56,14 +68,30 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         self.favoritesTemplate = nil
     }
 
+    // MARK: - CPNowPlayingTemplateObserver
+
+    func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
+        let queue = player.activeQueue
+        guard !queue.isEmpty else { return }
+        pushStationList(title: "Station Queue", stations: queue)
+    }
+
     // MARK: - Reactive State Updates
 
     private func observePlayerState() {
         cancellables.removeAll()
 
-        Publishers.CombineLatest3(player.$currentStation, player.$isPlaying, player.$favoriteIDs)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _, _, _ in
+        let triggers: [AnyPublisher<Void, Never>] = [
+            player.$currentStation.map { _ in () }.eraseToAnyPublisher(),
+            player.$isPlaying.map { _ in () }.eraseToAnyPublisher(),
+            player.$favoriteIDs.map { _ in () }.eraseToAnyPublisher(),
+            player.$customStations.map { _ in () }.eraseToAnyPublisher(),
+            player.$savedStations.map { _ in () }.eraseToAnyPublisher()
+        ]
+
+        Publishers.MergeMany(triggers)
+            .debounce(for: .milliseconds(80), scheduler: DispatchQueue.main)
+            .sink { [weak self] in
                 self?.refreshTemplates()
                 self?.updateNowPlayingButtons()
             }
@@ -72,6 +100,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func refreshTemplates() {
         exclusiveTemplate?.updateSections(makeExclusiveSections())
+        countriesTemplate?.updateSections(makeCountriesSections())
+        languagesTemplate?.updateSections(makeLanguagesSections())
         favoritesTemplate?.updateSections(makeFavoritesSections())
     }
 
@@ -107,19 +137,51 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeExclusiveSections() -> [CPListSection] {
-        let maxTotal = max(CPListTemplate.maximumItemCount, 12)
-        let perCountry = max(1, maxTotal / max(1, StationCatalog.exclusiveCountries.count))
+        let countries = Array(StationCatalog.exclusiveCountries.prefix(max(1, CPListTemplate.maximumSectionCount)))
+        let maxTotal = max(CPListTemplate.maximumItemCount, countries.count)
+        let perCountryBudget = max(2, maxTotal / max(1, countries.count))
+        var remainingBudget = maxTotal
 
-        return StationCatalog.exclusiveCountries.compactMap { country in
+        return countries.compactMap { country in
+            guard remainingBudget > 0 else { return nil }
             let stations = StationCatalog.all.filter { $0.exclusive && $0.country == country }
             guard !stations.isEmpty else { return nil }
+
             let headerFlag = stations.first?.flag ?? ""
-            let items = stations.prefix(perCountry).map { makeStationItem(for: $0, queue: stations) }
-            return CPListSection(items: Array(items), header: "\(headerFlag) \(country)", sectionIndexTitle: nil)
+            let countryBudget = min(perCountryBudget, remainingBudget)
+            var items: [CPListItem] = []
+
+            if stations.count <= countryBudget {
+                items = stations.map { makeStationItem(for: $0, queue: stations) }
+            } else {
+                let inlineCount = max(1, countryBudget - 1)
+                items = stations.prefix(inlineCount).map { makeStationItem(for: $0, queue: stations) }
+                let moreItem = CPListItem(
+                    text: "All \(country) Stations",
+                    detailText: "\(stations.count) stations",
+                    image: UIImage(systemName: "list.bullet")
+                )
+                moreItem.accessoryType = .disclosureIndicator
+                moreItem.handler = { [weak self] _, completion in
+                    self?.pushStationList(title: "\(headerFlag) \(country)", stations: stations)
+                    completion()
+                }
+                items.append(moreItem)
+            }
+
+            remainingBudget -= items.count
+            return CPListSection(items: items, header: "\(headerFlag) \(country)", sectionIndexTitle: nil)
         }
     }
 
     private func makeCountriesTemplate() -> CPListTemplate {
+        let template = CPListTemplate(title: "Countries", sections: makeCountriesSections())
+        template.tabTitle = "Countries"
+        template.tabImage = UIImage(systemName: "globe")
+        return template
+    }
+
+    private func makeCountriesSections() -> [CPListSection] {
         let all = player.allAvailableStations
         let countries = Array(Set(all.map { $0.country })).sorted()
         let items = countries.prefix(CPListTemplate.maximumItemCount).map { country -> CPListItem in
@@ -127,7 +189,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             let flag = stations.first?.flag ?? "🌍"
             let item = CPListItem(
                 text: "\(flag) \(country)",
-                detailText: "\(stations.count) stations"
+                detailText: "\(stations.count) station\(stations.count == 1 ? "" : "s")"
             )
             item.accessoryType = .disclosureIndicator
             item.handler = { [weak self] _, completion in
@@ -136,22 +198,24 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
             return item
         }
-
-        let section = CPListSection(items: Array(items))
-        let template = CPListTemplate(title: "Countries", sections: [section])
-        template.tabTitle = "Countries"
-        template.tabImage = UIImage(systemName: "globe")
-        return template
+        return [CPListSection(items: Array(items))]
     }
 
     private func makeLanguagesTemplate() -> CPListTemplate {
+        let template = CPListTemplate(title: "Languages", sections: makeLanguagesSections())
+        template.tabTitle = "Languages"
+        template.tabImage = UIImage(systemName: "character.bubble")
+        return template
+    }
+
+    private func makeLanguagesSections() -> [CPListSection] {
         let all = player.allAvailableStations
         let languages = Array(Set(all.map { $0.language })).sorted()
         let items = languages.prefix(CPListTemplate.maximumItemCount).map { language -> CPListItem in
             let stations = all.filter { $0.language == language }
             let item = CPListItem(
                 text: language,
-                detailText: "\(stations.count) stations"
+                detailText: "\(stations.count) station\(stations.count == 1 ? "" : "s")"
             )
             item.accessoryType = .disclosureIndicator
             item.handler = { [weak self] _, completion in
@@ -160,35 +224,43 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
             return item
         }
-
-        let section = CPListSection(items: Array(items))
-        let template = CPListTemplate(title: "Languages", sections: [section])
-        template.tabTitle = "Languages"
-        template.tabImage = UIImage(systemName: "character.bubble")
-        return template
+        return [CPListSection(items: Array(items))]
     }
 
     private func makeFavoritesTemplate() -> CPListTemplate {
         let template = CPListTemplate(title: "Favorites", sections: makeFavoritesSections())
         template.tabTitle = "Favorites"
         template.tabImage = UIImage(systemName: "heart.fill")
+        template.emptyViewTitleVariants = ["No Favorites Yet"]
+        template.emptyViewSubtitleVariants = ["Tap the heart on a station or add a URL on iPhone."]
         return template
     }
 
     private func makeFavoritesSections() -> [CPListSection] {
         let favorites = player.favoriteStations
-        if favorites.isEmpty {
-            let emptyItem = CPListItem(
-                text: "No Favorites Yet",
-                detailText: "Tap the heart on a station to save it here."
-            )
-            emptyItem.isEnabled = false
-            return [CPListSection(items: [emptyItem])]
+        let customs = player.customStations
+        let maxItems = max(CPListTemplate.maximumItemCount, 1)
+        var sections: [CPListSection] = []
+        var remaining = maxItems
+
+        if !favorites.isEmpty && remaining > 0 {
+            let slice = Array(favorites.prefix(remaining))
+            let items = slice.map { makeStationItem(for: $0, queue: favorites) }
+            sections.append(CPListSection(items: items, header: "Saved Favorites", sectionIndexTitle: nil))
+            remaining -= items.count
         }
-        let items = favorites.prefix(CPListTemplate.maximumItemCount).map {
-            makeStationItem(for: $0, queue: favorites)
+
+        if !customs.isEmpty && remaining > 0 && sections.count < max(1, CPListTemplate.maximumSectionCount) {
+            let favIDs = Set(favorites.map { $0.id })
+            let extraCustoms = customs.filter { !favIDs.contains($0.id) }
+            if !extraCustoms.isEmpty {
+                let slice = Array(extraCustoms.prefix(remaining))
+                let items = slice.map { makeStationItem(for: $0, queue: customs) }
+                sections.append(CPListSection(items: items, header: "My Custom Stations", sectionIndexTitle: nil))
+            }
         }
-        return [CPListSection(items: Array(items))]
+
+        return sections
     }
 
     // MARK: - Drill-down Helpers
@@ -203,16 +275,21 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeStationItem(for station: RadioStation, queue: [RadioStation]) -> CPListItem {
+        let isActive = (player.currentStation == station && player.isPlaying)
+        let iconName = isActive ? "waveform" : "dot.radiowaves.left.and.right"
         let item = CPListItem(
             text: "\(station.flag) \(station.name)",
-            detailText: "\(station.country) · \(station.genre)"
+            detailText: "\(station.country) · \(station.genre)",
+            image: UIImage(systemName: iconName)
         )
-        item.isPlaying = (player.currentStation == station && player.isPlaying)
+        item.isPlaying = isActive
         item.playingIndicatorLocation = .trailing
         item.handler = { [weak self] _, completion in
-            self?.player.play(station, in: queue)
-            self?.pushNowPlaying()
-            completion()
+            DispatchQueue.main.async {
+                self?.player.play(station, in: queue)
+                self?.pushNowPlaying()
+                completion()
+            }
         }
         return item
     }
