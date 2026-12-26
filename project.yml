@@ -45,6 +45,8 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
     entitlements:
       path: WaveTuneRadio.entitlements
+      properties:
+        com.apple.developer.carplay-audio: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.osamaalkam.wavetuneradio
