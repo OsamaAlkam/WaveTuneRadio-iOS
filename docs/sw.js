@@ -1,4 +1,4 @@
-const CACHE_NAME = "wavetune-osa-v1";
+const CACHE_NAME = "wavetune-osa-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

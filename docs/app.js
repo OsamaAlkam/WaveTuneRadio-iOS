@@ -381,6 +381,7 @@
         artist: `${station.flag} ${station.country} · ${station.genre}`,
         album: "WaveTune Radio Osa",
         artwork: [
+          { src: new URL("./apple-touch-icon.png", window.location.href).href, sizes: "180x180", type: "image/png" },
           { src: new URL("./icon-192.png", window.location.href).href, sizes: "192x192", type: "image/png" },
           { src: new URL("./icon-512.png", window.location.href).href, sizes: "512x512", type: "image/png" }
         ]
@@ -396,9 +397,17 @@
         navigator.mediaSession.setActionHandler(action, fn);
       } catch {}
     };
+    // Clear seek handlers so CarPlay Now Playing shows clean Previous / Next station controls.
+    bind("seekforward", null);
+    bind("seekbackward", null);
+    bind("seekto", null);
+
     bind("play", () => {
       if (state.currentStation && !state.isPlaying) {
         resumePlayback();
+      } else if (!state.currentStation) {
+        const first = allAvailableStations()[0];
+        if (first) playStation(first, allAvailableStations());
       }
     });
     bind("pause", () => pausePlayback("Paused"));
@@ -551,6 +560,7 @@
       state.isPlaying = true;
       state.isBuffering = false;
       state.statusMessage = "LIVE";
+      setupMediaSessionHandlers();
       if (state.currentStation) updateMediaSession(state.currentStation);
       render();
     });
@@ -1712,6 +1722,16 @@
     }
 
     render();
+
+    // Support launching straight into Car Mode via iOS Shortcuts CarPlay automation (?mode=car)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "car") {
+      const region = params.get("region");
+      if (region && ["ALL", "FAVORITES", "Jordan", "United States", "Turkey"].includes(region)) {
+        state.carRegion = region;
+      }
+      openCarMode();
+    }
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
