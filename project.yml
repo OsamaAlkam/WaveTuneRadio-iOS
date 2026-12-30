@@ -14,6 +14,7 @@ targets:
           - README.md
           - Info.plist
           - WaveTuneRadio.entitlements
+          - docs
     info:
       path: Info.plist
       properties:

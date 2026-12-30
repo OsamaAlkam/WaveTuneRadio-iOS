@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+  <title>WaveTune Radio Osa</title>
+  <meta name="description" content="WaveTune Radio Osa — Installable internet radio player with exclusive stations from Jordan, US, and Turkey, online search, live studio cams, Car Mode, and Google Drive favorites backup.">
+  <meta name="theme-color" content="#007aff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="WaveTune Osa">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Warning Banner (only shown if needed, e.g., HTTP mixed content stream on HTTPS) -->
+    <div id="warning-banner" class="status-banner hidden" role="alert">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2L1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/>
+      </svg>
+      <span id="warning-banner-text"></span>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="nav-header">
+      <div class="nav-toolbar">
+        <div class="toolbar-group">
+          <button id="btn-home" class="icon-btn" type="button" aria-label="Home" title="Home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2L3 10.5v9.8a1 1 0 001 1h5.5v-6.2a1 1 0 011-1h3a1 1 0 011 1v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/></svg>
+          </button>
+          <button id="btn-add-station" class="icon-btn" type="button" aria-label="Add Station by URL" title="Add Station by URL">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div class="toolbar-group">
+          <button id="btn-car-mode" class="icon-btn" type="button" aria-label="Car Mode" title="Car Mode">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 11l1.8-4.5A2 2 0 019.2 5h5.6a2 2 0 011.9 1.5L18.5 11H19a2 2 0 012 2v5a1 1 0 01-1 1h-1a1 1 0 01-1-1v-1H6v1a1 1 0 01-1 1H4a1 1 0 01-1-1v-5a2 2 0 012-2h.5zm2.1 0h8.8l-1.3-3.2a.7.7 0 00-.6-.4H9.5a.7.7 0 00-.6.4L7.6 11zM7 15.2a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6zm10 0a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/></svg>
+          </button>
+          <button id="btn-help" class="icon-btn" type="button" aria-label="Help and Credits" title="Help &amp; Credits">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 114.6 1.7c-.8.9-2.1 1.2-2.1 2.8"/><circle cx="12" cy="17.2" r="0.8" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <h1 id="nav-title" class="nav-title">Exclusive</h1>
+
+      <!-- Local Filter Search Bar (Tabs 0-3) -->
+      <div id="local-search-wrap" class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="local-search-input" type="search" placeholder="Filter stations..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button id="local-search-clear" class="clear-btn hidden" type="button" aria-label="Clear filter">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm3.7 12.3a1 1 0 01-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 01-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 011.4-1.4l2.3 2.3 2.3-2.3a1 1 0 011.4 1.4L13.4 12l2.3 2.3z"/></svg>
+        </button>
+      </div>
+
+      <!-- Online Search Bar (Tab 4) -->
+      <form id="online-search-form" class="search-bar hidden" autocomplete="off">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="online-search-input" type="search" placeholder="Search thousands of stations online..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button id="online-search-clear" class="clear-btn hidden" type="button" aria-label="Clear search">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm3.7 12.3a1 1 0 01-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 01-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 011.4-1.4l2.3 2.3 2.3-2.3a1 1 0 011.4 1.4L13.4 12l2.3 2.3z"/></svg>
+        </button>
+        <button id="online-search-go" class="go-btn" type="submit">Go</button>
+      </form>
+    </header>
+
+    <!-- Horizontal Filter Strip -->
+    <div id="filter-strip" class="filter-strip" role="tablist"></div>
+
+    <!-- Scrollable Main Area -->
+    <main id="content-scroll" class="content-scroll no-player" role="main"></main>
+
+    <!-- Floating Mini Player Bar -->
+    <section id="mini-player" class="mini-player hidden" aria-label="Now Playing">
+      <div id="mini-flag" class="mini-flag">📻</div>
+      <div id="mini-info" class="mini-info" role="button" tabindex="0" aria-label="Open Car Mode">
+        <div id="mini-title" class="mini-title">Station</div>
+        <div id="mini-status" class="mini-status">Ready</div>
+      </div>
+      <button id="mini-cam-btn" class="mini-btn accent hidden" type="button" aria-label="Watch Live Camera">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 015.5 4h8A2.5 2.5 0 0116 6.5v11a2.5 2.5 0 01-2.5 2.5h-8A2.5 2.5 0 013 17.5v-11zm14.5 3.1l3.6-2.4A1 1 0 0122.7 8v8a1 1 0 01-1.6.8l-3.6-2.4V9.6z"/></svg>
+      </button>
+      <button id="mini-sleep-btn" class="mini-btn" type="button" aria-label="Sleep Timer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+      <button id="mini-play-btn" class="mini-play-btn" type="button" aria-label="Play or Pause"></button>
+    </section>
+
+    <!-- Sleep Timer Menu -->
+    <div id="sleep-menu" class="sleep-menu hidden" role="menu">
+      <button type="button" data-sleep="0">Timer Off</button>
+      <button type="button" data-sleep="15">15 min</button>
+      <button type="button" data-sleep="30">30 min</button>
+      <button type="button" data-sleep="60">60 min</button>
+    </div>
+
+    <!-- Bottom Tab Bar (5 tabs matching iOS app) -->
+    <nav class="tab-bar" aria-label="Main Tabs">
+      <button class="tab-item active" type="button" data-tab="0">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z"/></svg>
+        <span>Exclusive</span>
+      </button>
+      <button class="tab-item" type="button" data-tab="1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14 14 0 010 19M12 2.5a14 14 0 000 19"/></svg>
+        <span>Countries</span>
+      </button>
+      <button class="tab-item" type="button" data-tab="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 01-12.5 7.5L3 20.5l1.6-4.8A8.5 8.5 0 1121 11.5z"/><path d="M8.5 10h7M8.5 13.5h4.5" stroke-linecap="round"/></svg>
+        <span>Languages</span>
+      </button>
+      <button class="tab-item" type="button" data-tab="3">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.2l-1.4-1.3C5.4 15.2 2 12.1 2 8.2A5.2 5.2 0 017.2 3c1.8 0 3.5.9 4.8 2.3A6.4 6.4 0 0116.8 3 5.2 5.2 0 0122 8.2c0 3.9-3.4 7-8.6 11.7L12 21.2z"/></svg>
+        <span>Favorites</span>
+      </button>
+      <button class="tab-item" type="button" data-tab="4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="M20.5 20.5l-4.2-4.2"/></svg>
+        <span>Search</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Hidden File Input for Google Drive / Files JSON Import -->
+  <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
+
+  <!-- Hidden Audio Element for Background Playback -->
+  <audio id="radio-audio" preload="none" playsinline></audio>
+
+  <!-- Full-Screen Car Mode -->
+  <div id="car-mode" class="car-mode hidden" role="dialog" aria-modal="true" aria-label="Car Mode">
+    <div class="car-header">
+      <div class="car-title">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 11l1.8-4.5A2 2 0 019.2 5h5.6a2 2 0 011.9 1.5L18.5 11H19a2 2 0 012 2v5a1 1 0 01-1 1h-1a1 1 0 01-1-1v-1H6v1a1 1 0 01-1 1H4a1 1 0 01-1-1v-5a2 2 0 012-2h.5zm2.1 0h8.8l-1.3-3.2a.7.7 0 00-.6-.4H9.5a.7.7 0 00-.6.4L7.6 11zM7 15.2a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6zm10 0a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/></svg>
+        <span>Car Mode</span>
+      </div>
+      <div class="toolbar-group">
+        <button id="car-home-btn" class="car-pill-btn" type="button" aria-label="Home">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2L3 10.5v9.8a1 1 0 001 1h5.5v-6.2a1 1 0 011-1h3a1 1 0 011 1v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/></svg>
+        </button>
+        <button id="car-exit-btn" class="car-pill-btn" type="button">Exit</button>
+      </div>
+    </div>
+
+    <div class="car-regions">
+      <button class="car-region-btn" type="button" data-region="FAVORITES"><span class="flag">❤️</span><span>Favs</span></button>
+      <button class="car-region-btn" type="button" data-region="Jordan"><span class="flag">🇯🇴</span><span>Jordan</span></button>
+      <button class="car-region-btn" type="button" data-region="United States"><span class="flag">🇺🇸</span><span>US</span></button>
+      <button class="car-region-btn" type="button" data-region="Turkey"><span class="flag">🇹🇷</span><span>Turkey</span></button>
+    </div>
+
+    <div class="car-center">
+      <div id="car-flag" class="car-big-flag">📻</div>
+      <h2 id="car-name" class="car-station-name">Tap Play to Start</h2>
+      <div id="car-sub" class="car-station-sub"></div>
+      <div id="car-status" class="car-status"><span class="dot"></span><span id="car-status-text">Ready</span></div>
+    </div>
+
+    <div class="car-controls">
+      <button id="car-prev-btn" class="car-skip-btn" type="button" aria-label="Previous station">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6l-7 6 7 6V6zm9 0l-7 6 7 6V6z"/></svg>
+      </button>
+      <button id="car-play-btn" class="car-play-btn" type="button" aria-label="Play or Pause"></button>
+      <button id="car-next-btn" class="car-skip-btn" type="button" aria-label="Next station">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6l7 6-7 6V6zM4 6l7 6-7 6V6z"/></svg>
+      </button>
+    </div>
+
+    <button id="car-fav-btn" class="car-fav-btn hidden" type="button">
+      <span id="car-fav-icon"></span>
+      <span id="car-fav-label">Add to Favorites</span>
+    </button>
+  </div>
+
+  <!-- Add Station by URL Sheet -->
+  <div id="add-station-sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Add Station by URL">
+    <div class="sheet">
+      <div class="sheet-header">
+        <button id="add-cancel-btn" class="sheet-header-btn left" type="button">Cancel</button>
+        <h2>Add Station by URL</h2>
+        <button id="add-home-btn" class="sheet-header-btn right" type="button" aria-label="Home">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2L3 10.5v9.8a1 1 0 001 1h5.5v-6.2a1 1 0 011-1h3a1 1 0 011 1v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/></svg>
+        </button>
+      </div>
+      <form id="add-station-form" class="sheet-body" autocomplete="off">
+        <div class="section-block">
+          <div class="section-label">Stream URL (Required)</div>
+          <div class="card-group">
+            <div class="field-row">
+              <input id="add-url-input" type="url" placeholder="https://example.com/stream.mp3" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button id="add-paste-btn" class="paste-btn" type="button">Paste</button>
+            </div>
+            <div class="divider"></div>
+            <div class="card-pad help-muted">Supports MP3, AAC, HLS (.m3u8), Icecast, and Shoutcast HTTP/HTTPS links.</div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-label">Station Details</div>
+          <div class="card-group">
+            <div class="field-row"><input id="add-name-input" type="text" placeholder="Station Name (optional)"></div>
+            <div class="divider"></div>
+            <div class="field-row"><input id="add-genre-input" type="text" value="Custom Stream" placeholder="Genre (e.g. Pop, News, Quran)"></div>
+            <div class="divider"></div>
+            <div class="field-row"><input id="add-lang-input" type="text" value="Arabic" placeholder="Language (e.g. Arabic, English)"></div>
+            <div class="divider"></div>
+            <div class="card-pad">
+              <div class="help-muted" style="margin-bottom:8px;">Country</div>
+              <div id="add-country-pills" class="filter-strip" style="padding:0;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-label">Live Camera / Studio URL (Optional)</div>
+          <div class="card-group">
+            <div class="field-row">
+              <input id="add-cam-input" type="url" placeholder="https://example.com/live.m3u8" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-label">Options</div>
+          <div class="card-group">
+            <label class="toggle-row">
+              <span>Add to Favorites</span>
+              <span class="switch"><input id="add-fav-toggle" type="checkbox" checked><span class="slider"></span></span>
+            </label>
+            <div class="divider"></div>
+            <label class="toggle-row">
+              <span>Play immediately after adding</span>
+              <span class="switch"><input id="add-play-toggle" type="checkbox" checked><span class="slider"></span></span>
+            </label>
+          </div>
+        </div>
+
+        <div id="add-error" class="form-error hidden"></div>
+
+        <button id="add-submit-btn" class="btn-primary" type="submit" style="padding:14px;font-size:17px;border-radius:14px;">Add &amp; Play Station</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Studio Cam Sheet -->
+  <div id="cam-sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Studio Camera">
+    <div class="sheet" style="height:88dvh;">
+      <div class="sheet-header">
+        <button id="cam-home-btn" class="sheet-header-btn left" type="button" aria-label="Home">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2L3 10.5v9.8a1 1 0 001 1h5.5v-6.2a1 1 0 011-1h3a1 1 0 011 1v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/></svg>
+        </button>
+        <h2 id="cam-title">Studio Cam</h2>
+        <button id="cam-done-btn" class="sheet-header-btn right" type="button">Done</button>
+      </div>
+      <div id="cam-body" style="flex:1;display:flex;flex-direction:column;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Help & Credits Sheet (Credits at top in EN & AR!) -->
+  <div id="help-sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Help and Credits">
+    <div class="sheet">
+      <div class="sheet-header">
+        <button id="help-home-btn" class="sheet-header-btn left" type="button" aria-label="Home">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2L3 10.5v9.8a1 1 0 001 1h5.5v-6.2a1 1 0 011-1h3a1 1 0 011 1v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/></svg>
+        </button>
+        <h2>Help &amp; Credits</h2>
+        <button id="help-done-btn" class="sheet-header-btn right" type="button">Done</button>
+      </div>
+      <div class="sheet-body" id="help-sheet-body">
+        <!-- Credits (English) -->
+        <div class="section-block">
+          <div class="section-label">Credits</div>
+          <div class="card-group help-card-content help-muted">
+            Created &amp; curated for Osama Alkam.<br>
+            WaveTune Radio Osa for iPhone (Web App).
+          </div>
+        </div>
+
+        <!-- Credits (Arabic) -->
+        <div class="section-block">
+          <div class="section-label rtl">العربية · الحقوق والاعتمادات</div>
+          <div class="card-group help-card-content rtl help-muted">
+            تم التصميم والإعداد بواسطة أسامة علقم (Osama Alkam).<br>
+            تطبيق راديو ويف تيون Osa للآيفون.
+          </div>
+        </div>
+
+        <!-- Install Permanently on iPhone -->
+        <div class="section-block">
+          <div class="section-label">Install Permanently on iPhone</div>
+          <div class="card-group help-card-content">
+            <div class="help-item">1. Open this page in <strong>Safari</strong> on your iPhone.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">2. Tap the <strong>Share</strong> button (square with arrow pointing up).</div>
+            <div class="help-divider"></div>
+            <div class="help-item">3. Scroll down and tap <strong>Add to Home Screen → Add</strong>.</div>
+            <div class="help-divider"></div>
+            <div class="help-item help-muted">Never expires — no 7-day Xcode renewal needed!</div>
+          </div>
+        </div>
+
+        <!-- Help (English) -->
+        <div class="section-block">
+          <div class="section-label">Help</div>
+          <div class="card-group help-card-content">
+            <div class="help-item">• Exclusive Lists: Tune in to curated stations from Jordan 🇯🇴, United States 🇺🇸, and Turkey 🇹🇷.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• Browse: Switch tabs to explore by Country, Language, or your saved Favorites.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• Add by URL: Tap the + button at the top to add your own MP3, AAC, HLS (.m3u8), Icecast, or Shoutcast stream URL (with optional studio camera URL).</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• Google Drive Backup: In Favorites, use Export / Import to save or restore your favorites and custom stations as JSON via Google Drive (in the Files picker).</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• Online Search: Use the Search tab to find thousands of live stations from the internet by name, country, language, or genre, and save them to Favorites.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• Live Web Camera: Stations with a live video/studio cam show a camera icon. Tap it to watch in the Studio Cam view (disabled in Car Mode for safety).</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• Background Audio: Keeps playing when you lock your iPhone, with Lock Screen &amp; CarPlay Now Playing controls and Sleep Timer.</div>
+          </div>
+        </div>
+
+        <!-- Google Drive Backup Steps (English) -->
+        <div class="section-block">
+          <div class="section-label">Google Drive Backup Steps</div>
+          <div class="card-group help-card-content">
+            <div class="help-item">1. Install the Google Drive app on your iPhone and sign in.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">2. In the Files picker (when exporting or importing), tap Browse → ••• → Edit and toggle Google Drive on (one-time setup).</div>
+            <div class="help-divider"></div>
+            <div class="help-item">3. In WaveTune Radio Osa → Favorites:</div>
+            <div class="help-item indent-l">• Tap Export to save WaveTuneRadioOsa_Favorites.json to Google Drive.</div>
+            <div class="help-item indent-l">• Tap Import to select the file from Google Drive and merge it into your favorites and custom stations.</div>
+          </div>
+        </div>
+
+        <!-- Help (Arabic) -->
+        <div class="section-block">
+          <div class="section-label rtl">العربية · المساعدة</div>
+          <div class="card-group help-card-content rtl">
+            <div class="help-item">• القائمة الحصرية: استمع لمحطات مختارة من الأردن 🇯🇴 والولايات المتحدة 🇺🇸 وتركيا 🇹🇷.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• التصفح: تنقّل بين التبويبات للتصفح حسب الدولة أو اللغة أو المفضلة.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• إضافة محطة عبر الرابط: اضغط على زر + في الأعلى لإضافة أي رابط بث مباشر (MP3 / AAC / HLS .m3u8) مع خيار رابط كاميرا الاستوديو.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• النسخ الاحتياطي عبر Google Drive: من تبويب المفضلة، استخدم تصدير / استيراد لحفظ قائمة المفضلة والمحطات المخصصة أو استرجاعها عبر Google Drive من تطبيق الملفات.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• البحث عبر الإنترنت: استخدم تبويب البحث للعثور على آلاف المحطات العالمية بالاسم أو الدولة أو اللغة أو النوع، وحفظها في المفضلة.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• كاميرا الاستوديو المباشرة: المحطات التي يتوفر لها بث مرئي أو صفحة استوديو مباشرة يظهر بجانبها رمز الكاميرا للمشاهدة مباشرة (غير مفعّلة في وضع القيادة للسلامة).</div>
+            <div class="help-divider"></div>
+            <div class="help-item">• التشغيل في الخلفية: يستمر البث عند قفل شاشة الآيفون مع التحكم من شاشة القفل وCarPlay Now Playing ومؤقت النوم.</div>
+          </div>
+        </div>
+
+        <!-- Google Drive Backup Steps (Arabic) -->
+        <div class="section-block">
+          <div class="section-label rtl">العربية · خطوات النسخ الاحتياطي عبر Google Drive</div>
+          <div class="card-group help-card-content rtl">
+            <div class="help-item">١. ثبّت تطبيق Google Drive على الآيفون وسجّل الدخول.</div>
+            <div class="help-divider"></div>
+            <div class="help-item">٢. في نافذة الملفات (عند التصدير أو الاستيراد)، اضغط تصفح ← ••• ← تحرير وفعّل Google Drive (خطوة لمرة واحدة).</div>
+            <div class="help-divider"></div>
+            <div class="help-item">٣. داخل تطبيق راديو ويف تيون Osa ← المفضلة:</div>
+            <div class="help-item indent-r">• اضغط Export (تصدير) لحفظ ملف WaveTuneRadioOsa_Favorites.json في Google Drive.</div>
+            <div class="help-item indent-r">• اضغط Import (استيراد) لاختيار الملف من Google Drive ودمجه مع المفضلة والمحطات المخصصة.</div>
+          </div>
+        </div>
+
+        <!-- Status Diagnostics -->
+        <div class="section-block">
+          <div class="section-label">App Status</div>
+          <div class="card-group help-card-content" id="diag-card"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Native-Style Alert Dialog -->
+  <div id="alert-backdrop" class="alert-backdrop hidden" role="alertdialog" aria-modal="true">
+    <div class="alert-box">
+      <div class="alert-body">
+        <h3 id="alert-title"></h3>
+        <p id="alert-message"></p>
+      </div>
+      <button id="alert-ok-btn" class="alert-ok" type="button">OK</button>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

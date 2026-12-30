@@ -70,3 +70,10 @@ In the **Favorites** tab, use **Export** and **Import** to back up or restore yo
 1. Install the **Google Drive** app on your iPhone.
 2. In the **Files** picker, tap **Browse → ••• → Edit** and enable **Google Drive** (one-time step).
 3. Tap **Export** to save your list into Google Drive, or **Import** to merge a saved backup onto any iPhone.
+
+## Permanent iPhone Web App (PWA) — No 7-Day Expiry
+
+The `docs/` folder contains a 100% feature-parity installable web copy of **WaveTune Radio Osa** (all 65 curated stations, Exclusive/Countries/Languages/Favorites/Online Search tabs, Car Mode with Wake Lock, Add Station by URL, Studio Webcams, Sleep Timer, Lock Screen/CarPlay Now Playing controls, and cross-compatible Google Drive JSON backup/restore):
+
+- **Live URL (GitHub Pages):** `https://osamaalkam.github.io/WaveTuneRadio-iOS/`
+- **Install Permanently on iPhone:** Open the link in **Safari** → tap **Share** → **Add to Home Screen → Add**. It never expires and needs no Xcode or paid Apple Developer account.
